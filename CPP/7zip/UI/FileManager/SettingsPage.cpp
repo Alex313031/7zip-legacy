@@ -2,7 +2,7 @@
 
 #include "StdAfx.h"
 
-#include <CommCtrl.h>
+#include <commctrl.h>
 
 // #include "../../../Common/IntToString.h"
 // #include "../../../Common/StringConvert.h"

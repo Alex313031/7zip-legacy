@@ -13,7 +13,7 @@
 #if defined(__MINGW32__) || defined(__MINGW64__)
 #include <shlobj.h>
 #else
-#include <ShlObj.h>
+#include <shlobj.h>
 #endif
 
 #ifndef _UNICODE

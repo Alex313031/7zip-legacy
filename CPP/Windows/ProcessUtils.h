@@ -10,7 +10,7 @@
 #if defined(__MINGW32__) || defined(__MINGW64__)
 #include <psapi.h>
 #else
-#include <Psapi.h>
+#include <psapi.h>
 #endif
 
 #else // Z7_OLD_WIN_SDK

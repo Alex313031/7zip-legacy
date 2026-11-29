@@ -1,7 +1,7 @@
 #include <windows.h>
 // #include <winnt.h>
 // #include <WinUser.h>
-#include <CommCtrl.h>
+#include <commctrl.h>
 
 #define USE_COPYRIGHT_CR
 #include "../../7zVersion.rc"

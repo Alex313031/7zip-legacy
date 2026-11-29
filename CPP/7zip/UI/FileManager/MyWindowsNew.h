@@ -17,7 +17,7 @@ DEFINE_GUID(CLSID_TaskbarList, 0x56fdf344, 0xfd6d, 0x11d0, 0x95,0x8a, 0x00,0x60,
 #else // is not __MINGW*
 
 #ifndef Z7_OLD_WIN_SDK
-#include <ShObjIdl.h>
+#include <shobjidl.h>
 #else
 
 #ifndef HIMAGELIST

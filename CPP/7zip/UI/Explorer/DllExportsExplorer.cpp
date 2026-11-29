@@ -18,13 +18,13 @@
 #if defined(NTDDI_WIN10_MN) || defined(__MINGW32__) || defined(__MINGW64__)
 #include <olectl.h>
 #else
-#include <OleCtl.h>
+#include <olectl.h>
 #endif
 
 #if defined(__MINGW32__) || defined(__MINGW64__)
 #include <shlguid.h>
 #else
-#include <ShlGuid.h>
+#include <shlguid.h>
 #endif
 
 #include "../../../Common/MyInitGuid.h"

@@ -10,7 +10,7 @@
 #if defined(__MINGW32__) || defined(__MINGW64__)
 #include <shlwapi.h>
 #else
-#include <Shlwapi.h>
+#include <shlwapi.h>
 #endif
 
 #include "../../../Common/MyInitGuid.h"

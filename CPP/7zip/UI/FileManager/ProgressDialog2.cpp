@@ -3,7 +3,7 @@
 #include "StdAfx.h"
 
 #ifdef Z7_OLD_WIN_SDK
-#include <ShlGuid.h>
+#include <shlguid.h>
 #endif
 
 #include "../../../Common/IntToString.h"

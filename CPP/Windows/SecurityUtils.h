@@ -6,7 +6,7 @@
 #if defined(__MINGW32__) || defined(__MINGW64__)
 #include <ntsecapi.h>
 #else
-#include <NTSecAPI.h>
+#include <ntsecapi.h>
 #endif
 
 #include "WinDefs.h"

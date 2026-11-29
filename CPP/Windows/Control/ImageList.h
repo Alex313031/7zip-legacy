@@ -3,7 +3,7 @@
 #ifndef ZIP7_INC_WINDOWS_CONTROL_IMAGE_LIST_H
 #define ZIP7_INC_WINDOWS_CONTROL_IMAGE_LIST_H
 
-#include <CommCtrl.h>
+#include <commctrl.h>
 
 #include "../WinDefs.h"
 

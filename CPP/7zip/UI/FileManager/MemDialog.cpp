@@ -2,7 +2,7 @@
 
 #include "StdAfx.h"
 
-#include <CommCtrl.h>
+#include <commctrl.h>
 
 #include "MemDialog.h"
 

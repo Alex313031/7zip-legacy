@@ -1032,7 +1032,7 @@ static HRESULT EnumerateInArchiveItems(
 #if defined(__MINGW32__) || defined(__MINGW64__)
 #include <mapi.h>
 #else
-#include <MAPI.h>
+#include <mapi.h>
 #endif
 
 extern "C" {
