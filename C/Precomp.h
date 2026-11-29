@@ -67,20 +67,24 @@
 // we don't change macros if included after <windows.h>
 #ifndef _WINDOWS_
 
+// Set minimum Windows target here.
 #ifndef Z7_WIN32_WINNT_MIN
+  // Windows on ARM64 (Windows 10/11)
   #if defined(_M_ARM64) || defined(__aarch64__)
-    // #define Z7_WIN32_WINNT_MIN  0x0a00  // win10
-    #define Z7_WIN32_WINNT_MIN  0x0600  // vista
+    #define Z7_WIN32_WINNT_MIN  0x0A00  // Windows 10.0
+  // Windows on ARM32 (Windows RT 8.0 / 8.1)
   #elif defined(_M_ARM) && defined(_M_ARMT) && defined(_M_ARM_NT)
-    // #define Z7_WIN32_WINNT_MIN  0x0602  // win8
-    #define Z7_WIN32_WINNT_MIN  0x0600  // vista
+    #define Z7_WIN32_WINNT_MIN  0x0602  // Windows 8.0
+  // Windows on x64 and IA64
   #elif defined(_M_X64) || defined(_M_AMD64) || defined(__x86_64__) || defined(_M_IA64)
-    #define Z7_WIN32_WINNT_MIN  0x0503  // win2003
-  // #elif defined(_M_IX86) || defined(__i386__)
-  //   #define Z7_WIN32_WINNT_MIN  0x0500  // win2000
-  #else // x86 and another(old) systems
-    #define Z7_WIN32_WINNT_MIN  0x0500  // win2000
-    // #define Z7_WIN32_WINNT_MIN  0x0502  // win2003 // for debug
+    #define Z7_WIN32_WINNT_MIN  0x0502  // Windows Server 2003 / XP x64
+  // Windows on x86
+  #elif defined(_M_IX86) || defined(__i386__)
+    #define Z7_WIN32_WINNT_MIN  0x0400  // Windows NT 4.0
+  // Other systems
+  #else
+    #define Z7_WIN32_WINNT_MIN  0x0500  // Windows 2000
+    // #define Z7_WIN32_WINNT_MIN  0x0502  // Server 2003 (for debug)
   #endif
 #endif // Z7_WIN32_WINNT_MIN
 
