@@ -1,0 +1,69 @@
+# Build output.
+#
+# 7-Zip builds each program inside its own directory, so output directories
+# appear all over the tree and not in one place.
+
+# GNU make (makefile.gcc): b/g, b/g_x86, b/c_x64, ...
+b/
+
+# nmake (makefile): a directory named after PLATFORM, or "o" without one.
+# Only under C/ and CPP/, because Asm/x86, Asm/arm and Asm/arm64 are sources.
+/C/**/o/
+/C/**/x86/
+/C/**/x64/
+/C/**/arm/
+/C/**/arm64/
+/C/**/ia64/
+/CPP/**/o/
+/CPP/**/x86/
+/CPP/**/x64/
+/CPP/**/arm/
+/CPP/**/arm64/
+/CPP/**/ia64/
+
+# GN / Ninja
+/out/
+build.log
+.ninja_deps
+.ninja_log
+
+# Compiled files, wherever they end up
+*.obj
+*.o
+*.res
+*.exe
+*.dll
+*.sfx
+*.lib
+*.a
+*.exp
+*.pdb
+*.ilk
+*.map
+*.pch
+*.idb
+
+# Visual C++ 6 (.dsp / .dsw) and later Visual Studio
+Debug/
+Release/
+DebugU/
+ReleaseU/
+*.ncb
+*.opt
+*.plg
+*.aps
+*.suo
+*.tlog
+*.user
+*.rsuser
+.vs/
+/.idea/
+
+# Editors and OS
+*~
+*.swp
+*.orig
+*.rej
+.DS_Store
+.directory
+Thumbs.db
