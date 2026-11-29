@@ -1,0 +1,364 @@
+# A guide to the 7-Zip source tree
+
+What is in this repository, which directory builds which program, where the
+build files are and how to use them. Written against 7-Zip 26.06.
+
+Upstream's own notes are in [readme.txt](readme.txt). This document
+covers the same ground in more detail and adds what matters for legacy Windows.
+
+## The short version
+
+- The code is in three layers: `C/` (compression and hashing, plain C),
+  `CPP/` (everything else, C++), and `Asm/` (optional faster versions of a few
+  C files).
+- Nothing is built from the top of the tree. **Each program has its own
+  directory, and you build from inside that directory.**
+- The directories that produce a program are under `CPP/7zip/Bundles/`,
+  `CPP/7zip/UI/` and `C/Util/`. Everything else is source that those
+  directories pick files from.
+- There are three build systems side by side: `makefile` (nmake, MSVC),
+  `makefile.gcc` (GNU make, GCC or Clang, including MinGW) and `.dsp`/`.dsw`
+  (Visual C++ 6 projects). Only nmake can build everything.
+
+## Top level
+
+| Directory | What it holds |
+|-----------|---------------|
+| `C/` | The compression, hashing and crypto code in C: LZMA, LZMA2, XZ, PPMd, BCJ filters, CRC, SHA, AES, plus a small C-only 7z decoder. This is also what the LZMA SDK is made from. |
+| `CPP/` | The archiver itself in C++: archive formats, codec wrappers, the console program, the file manager, the GUI and the shell extension. |
+| `Asm/` | Assembly versions of some `C/` files (CRC, AES, SHA-1, SHA-256, LZMA decoder, match finder, sort). Optional: every one has a C fallback. `x86/` is MASM syntax and serves both x86 and x64, `arm64/` is GNU syntax, `arm/` is for Windows on ARM. |
+| `DOC/` | Text documentation: `readme.txt` (build notes), `7zFormat.txt` (the .7z format), `Methods.txt` (codec IDs), `lzma.txt` (LZMA SDK notes), `src-history.txt` (changelog), the licenses, and `7zip.wxs` / `7zip.hhp` (the WiX installer script and help project). |
+
+## C/
+
+Flat directory of `.c` and `.h` files, one algorithm per pair. Files worth
+knowing by name:
+
+- `Precomp.h` - included first by every C file. **This is where the minimum
+  Windows version is chosen** (`Z7_WIN32_WINNT_MIN`, see the last section).
+- `7zWindows.h` - the one place `<windows.h>` is included from, with fixes for
+  old SDKs (`Z7_OLD_WIN_SDK`).
+- `Compiler.h` - compiler detection and warning control.
+- `CpuArch.c/.h` - CPU feature detection, endianness and unaligned access.
+- `Threads.c/.h`, `Alloc.c/.h` - threads, events and memory, wrapping Win32
+  (or pthreads elsewhere).
+- `7zTypes.h` - the basic types (`UInt32`, `SRes`, `ISzAlloc`) used everywhere.
+
+`C/Util/` holds the programs written in C only:
+
+| Directory | Builds | What it is |
+|-----------|--------|------------|
+| `7z/` | `7zDec.exe` | Minimal 7z extractor in C. A good first target on a new platform. |
+| `Lzma/` | `LZMAc.exe` | LZMA file compressor. |
+| `LzmaLib/` | `LZMA.dll` | LZMA as a DLL with a simple API. |
+| `SfxSetup/` | `7zS2.sfx` | Small C self-extractor stub for installers. |
+| `7zipInstall/` | `7zipInstall.exe` | **The 7-Zip installer** (the .exe setup). |
+| `7zipUninstall/` | `7zipUninstall.exe` | Its uninstaller. |
+
+The `.mak` files in `C/` are the GNU make rules for these (`7zip_gcc_c.mak`),
+with the same `var_*` and `warn_*` settings files as in `CPP/7zip/`.
+
+## CPP/
+
+| Directory | What it holds |
+|-----------|---------------|
+| `CPP/Common/` | Portable C++ helpers with no Windows UI in them: strings (`MyString`), vectors (`MyVector`), COM smart pointers (`MyCom.h`), command line parsing, UTF conversion, wildcards. `MyWindows.h` and `MyWindows.cpp` supply Windows types on non-Windows systems. |
+| `CPP/Windows/` | Thin C++ wrappers over Win32: files (`FileIO`, `FileFind`, `FileDir`, `FileName`), registry, shell, DLL loading, threads, system information. `Control/` wraps dialogs and common controls for the GUI programs. **Most legacy Windows fixes land here.** |
+| `CPP/7zip/` | 7-Zip proper. See below. |
+| `CPP/Build.mak` | The shared nmake rules: compiler and linker flags for every MSVC build. |
+
+### CPP/7zip/
+
+| Directory | What it holds |
+|-----------|---------------|
+| `Archive/` | One handler per archive format. Big formats have a directory (`7z/`, `Zip/`, `Rar/`, `Tar/`, `Cab/`, `Iso/`, `Wim/`, `Udf/`, `Nsis/`, `Chm/`), the rest are single files (`GzHandler.cpp`, `XzHandler.cpp`, `VhdHandler.cpp` and about fifty more). `Common/` is shared helpers, `Icons/` the file-type icons. |
+| `Compress/` | C++ codec classes: Deflate, BZip2, PPMd, Zstd, the RAR decoders, and wrappers that expose the `C/` code (LZMA, LZMA2, XZ, BCJ) as codecs. |
+| `Crypto/` | AES, ZipCrypto, WinZip AES, RAR and 7z key derivation. |
+| `Common/` | Stream classes, buffers, codec creation (`CreateCoder`), progress, method properties. |
+| `UI/` | The programs' user interfaces. See below. |
+| `Bundles/` | Build directories for standalone programs. See below. |
+| `*.h` at this level | The COM-style interfaces everything talks through: `IStream.h`, `ICoder.h`, `IProgress.h`, `IPassword.h`, `PropID.h`. `Guid.txt` lists the interface IDs. `MyVersion.h` and `MyVersionInfo.rc` carry the version. |
+
+#### How the pieces fit: codecs, 7z.dll and "bundles"
+
+7-Zip is modular. Formats and codecs register themselves at startup (the
+`*Register.cpp` files), and a program supports whatever was linked into it.
+That gives two ways to ship:
+
+1. **Split:** a small front end plus `7z.dll`, which holds every format and
+   codec. This is what the normal install does: `7z.exe`, `7zFM.exe` and
+   `7zG.exe` all load `7z.dll`. These front ends are built with
+   `Z7_EXTERNAL_CODECS`.
+2. **Bundled:** one file with the formats linked in, needing no DLL. That is
+   what `Bundles/` is for.
+
+#### CPP/7zip/UI/ - the front ends
+
+| Directory | Builds | What it is |
+|-----------|--------|------------|
+| `Console/` | `7z.exe` | The command line program. Needs `7z.dll`. |
+| `FileManager/` | `7zFM.exe` | The file manager. Needs `7z.dll`. Most of the `.rc` dialog files are here. |
+| `GUI/` | `7zG.exe` | The compress, extract and benchmark dialogs, started by the shell extension and by `7zFM`. Needs `7z.dll`. |
+| `Explorer/` | `7-zip.dll` | The Explorer shell extension (context menu, drag and drop). |
+| `Far/` | `7-ZipFar.dll` | Plugin for Far Manager. |
+| `Client7z/` | `7zcl.exe` | Sample showing how to use the DLL from your own program. |
+| `Common/` | - | The archiver logic shared by all front ends: opening archives, extract, update, benchmark, command line. No program of its own. |
+| `Agent/` | - | Glue that presents an archive as a folder, used by the file manager, Explorer and Far code. No program of its own. |
+
+#### CPP/7zip/Bundles/ - standalone builds
+
+These directories contain almost no source. Each is a makefile that lists
+which files from the rest of the tree go into one program, plus defines that
+cut features.
+
+| Directory | Builds | What it is |
+|-----------|--------|------------|
+| `Alone/` | `7za.exe` | Console, standalone, common formats only (7z, xz, zip, gzip, bzip2, tar, cab). |
+| `Alone2/` | `7zz.exe` | Console, standalone, all formats. |
+| `Alone7z/` | `7zr.exe` | Console, standalone, 7z only, reduced. |
+| `Fm/` | `7zFM.exe` | File manager, standalone, all formats linked in. |
+| `Format7zF/` | `7z.dll` | **The main DLL**: all formats and codecs. `Arc.mak` and `Arc_gcc.mak` here are the master lists of format and codec files, shared with `Alone2` and `Fm`. |
+| `Format7z/` | `7za.dll` | DLL with 7z support only. |
+| `Format7zR/` | `7zra.dll` | Same, reduced (no encryption). |
+| `Format7zExtract/` | `7zxa.dll` | 7z, extraction only. |
+| `Format7zExtractR/` | `7zxr.dll` | 7z, extraction only, reduced. |
+| `LzmaCon/` | `lzma.exe` | LZMA file compressor. |
+| `SFXCon/` | `7zCon.sfx` | Console self-extractor stub. |
+| `SFXWin/` | `7z.sfx` | Windows GUI self-extractor stub. |
+| `SFXSetup/` | `7zS.sfx` | Self-extractor stub for installers (runs a program after extracting). |
+
+A `.sfx` file is an ordinary executable. A self-extracting archive is that
+file with a .7z archive appended.
+
+#### What a normal 7-Zip install is made of
+
+| Installed file | Built from |
+|----------------|-----------|
+| `7z.exe` | `CPP/7zip/UI/Console` |
+| `7z.dll` | `CPP/7zip/Bundles/Format7zF` |
+| `7zFM.exe` | `CPP/7zip/UI/FileManager` |
+| `7zG.exe` | `CPP/7zip/UI/GUI` |
+| `7-zip.dll` | `CPP/7zip/UI/Explorer` |
+| `7z.sfx`, `7zCon.sfx` | `CPP/7zip/Bundles/SFXWin`, `SFXCon` |
+| The setup .exe | `C/Util/7zipInstall`, with `7zipUninstall` |
+
+## The build files
+
+### Which file belongs to which build system
+
+| File | Tool | Notes |
+|------|------|-------|
+| `makefile` | `nmake` (MSVC, or clang-cl) | Present in every program directory. The official builds are made this way. |
+| `makefile.gcc` | GNU `make` (GCC, Clang, MinGW) | Present only for console programs and `7z.dll`. See the gap below. |
+| `*.dsp`, `*.dsw` | Visual C++ 6 | Project and workspace files. Upstream uses them for development and debugging only. |
+| `*.def` | linker | Export lists for the DLLs. |
+| `resource.rc`, `*.rc` | resource compiler | Version info, icons, dialogs, string tables. |
+| `*.manifest` | linker / `mt` | Application manifests. |
+
+There is no CMake, Meson, GN or `.vcxproj`/`.sln` anywhere.
+
+### How an nmake makefile is put together
+
+A program's `makefile` sets `PROG`, optional `CFLAGS` defines, and lists of
+object files grouped by where the source lives (`COMMON_OBJS` for
+`CPP/Common`, `WIN_OBJS` for `CPP/Windows`, `7ZIP_COMMON_OBJS`, `AR_OBJS`,
+`COMPRESS_OBJS`, `C_OBJS` and so on). It then includes:
+
+- small fragments that pick the assembly or the C version of one algorithm:
+  `Crc.mak`, `Crc64.mak`, `Aes.mak`, `Sha1.mak`, `Sha256.mak`, `Sort.mak`,
+  `LzmaDec.mak`, `LzFindOpt.mak`;
+- `CPP/7zip/7zip.mak`, which joins the lists into `OBJS` and has the compile
+  rule for each source directory;
+- `CPP/Build.mak` (pulled in by `7zip.mak`), which has the compiler and linker
+  flags. `Asm.mak` has the assembler rules.
+
+The file list is the object list: to add a source file to a program you add
+its `.obj` to the right group.
+
+`CPP/7zip/makefile`, `Bundles/makefile` and `UI/makefile` only recurse into
+the subdirectories (through `SubBuild.mak`) so that one `nmake` in `CPP/7zip`
+builds everything. The programs in `C/Util` are not part of that and are built
+one by one.
+
+Variables you can pass to nmake:
+
+| Variable | Effect |
+|----------|--------|
+| `PLATFORM=x86` / `x64` / `arm64` / `arm` / `ia64` | Target, and also the name of the output directory. |
+| `OLD_COMPILER=1` | For Visual C++ 6 era compilers. |
+| `MY_DYNAMIC_LINK=1` | Link the C runtime as a DLL (`-MD`). Default is static (`-MT`). |
+| `SUB_SYS_VER=1` | Adds `/SUBSYSTEM:...,5.02` to the link. Without it the linker's default applies. |
+| `USE_NO_ASM=1` | Use the C code in place of every assembly file. `USE_C_AES`, `USE_C_CRC`, `USE_C_SHA` and similar do it per algorithm. |
+| `CC=clang-cl` | Build with clang-cl. |
+
+Output goes into a directory named after `PLATFORM` (or `o` if it is not set)
+inside the program's own directory, for example
+`CPP/7zip/Bundles/Alone/x86/7za.exe`.
+
+### How the GNU makefiles are put together
+
+Same idea, different files:
+
+| File in `CPP/7zip/` | Role |
+|---------------------|------|
+| `makefile.gcc` (in each program directory) | The object lists for that program. Ends by including `7zip_gcc.mak`. |
+| `7zip_gcc.mak` | All compile and link rules. One explicit rule per source file. |
+| `var_gcc.mak`, `var_gcc_x86.mak`, `var_gcc_x64.mak`, `var_clang_*.mak`, `var_mac_*.mak` | Settings for one compiler and CPU: `CC`, `CXX`, `MY_ARCH`, `USE_ASM`, and the output directory `O`. |
+| `warn_gcc.mak`, `warn_clang.mak` | The warning flags. Builds use `-Werror`. |
+| `cmpl_gcc.mak`, `cmpl_gcc_x86.mak`, `cmpl_clang_x64.mak`, ... | Three-line entry points: include a `var_` file, a `warn_` file, then the local `makefile.gcc`. **These are what you pass to `make -f`.** |
+| `LzmaDec_gcc.mak` | Assembly or C choice for the LZMA decoder. |
+
+Output goes into `b/` inside the program's directory: `b/g` for plain GCC,
+`b/g_x86`, `b/g_x64`, `b/c_x64` for Clang, and so on.
+
+Variables you can pass to make:
+
+| Variable | Effect |
+|----------|--------|
+| `IS_MINGW=1` | Build for Windows. Set automatically when make runs on Windows; **must be given by hand when cross-compiling from Linux.** |
+| `CC=`, `CXX=`, `RC=` | The compiler, C++ compiler and `windres` to use. |
+| `USE_ASM=` (empty) | Do not use the assembly files. The `_x86` and `_x64` entry points turn assembly on, and it needs the `asmc` assembler (or `MY_ASM=` pointing at UASM, or `USE_JWASM=1`). |
+| `O=` | Output directory. |
+| `MY_ARCH=` | Architecture flags, for example `-m32`. Also a handy place for extra defines. |
+| `DISABLE_RAR=1`, `DISABLE_RAR_COMPRESS=1` | Leave out RAR support, or just the RAR decoders (license reasons). |
+| `ST_MODE=1` | Single-threaded build. |
+
+**The gap:** upstream has a `makefile.gcc` only in `Bundles/Alone`, `Alone2`,
+`Alone7z`, `Format7zF`, `LzmaCon`, `SFXCon`, `UI/Console`, `UI/Client7z`,
+`C/Util/7z` and `C/Util/Lzma`. This fork adds one in `UI/FileManager`.
+`7zG`, the shell extension, the GUI self-extractors and the installer can
+still only be built with nmake or the `.dsp` projects. `7zip_gcc.mak` already
+has compile rules for most of their sources, so what is missing is the list
+of objects.
+
+## Building
+
+### With MSVC, on Windows
+
+From a Visual Studio command prompt for the target you want (for x86,
+`vcvarsamd64_x86.bat` or `vcvars32.bat`):
+
+    cd CPP\7zip
+    nmake
+
+That builds every program under `UI` and `Bundles`. For one program, run
+`nmake` in its directory:
+
+    cd CPP\7zip\Bundles\Alone
+    nmake
+
+The assembly files need `ml.exe` (x86) or `ml64.exe` (x64), which come with
+Visual Studio. Add `USE_NO_ASM=1` to do without.
+
+### With MinGW, from the top of the tree
+
+`GNUmakefile` at the root (not upstream's; added by this fork) runs upstream's
+`makefile.gcc` files for you and collects the results:
+
+    make                 # everything, for x86
+    make 7za             # one program
+    make ARCH=x64        # for x64
+    make clean           # remove out/
+    make help            # the programs and the options
+
+Programs land in `out/<arch>/`, object files in `out/<arch>/obj/<program>/`.
+Nothing is written into the source directories. It expects the MinGW tools on
+`PATH` under their target names (`i686-w64-mingw32-gcc`,
+`x86_64-w64-mingw32-gcc`); give `CROSS_COMPILE=` otherwise. It covers every
+program that has a `makefile.gcc`: upstream's ten, and `7zFM.exe`, whose
+`makefile.gcc` this fork added.
+
+Upstream includes some SDK headers in mixed case (`<CommCtrl.h>`,
+`<ShlObj.h>`). MinGW has them in lower case only, which matters when
+cross-compiling on Linux, so this fork spells those includes in lower case.
+MSVC does not care either way. After an update from upstream, a
+`fatal error: ...: No such file or directory` on a Windows header in a cross
+build means a new one has come in.
+
+### With MinGW, one directory by hand
+
+Tested with the i686 GCC 16.2.1 toolchain from gn-legacy. The output
+directory has to exist first, because with `IS_MINGW` set the makefile calls
+plain `mkdir`, as it would on Windows:
+
+    B=/path/to/mingw/i686/bin
+    cd CPP/7zip/Bundles/Alone
+    mkdir -p b/g_x86
+    make -j -f ../../cmpl_gcc_x86.mak IS_MINGW=1 USE_ASM= \
+      CC=$B/i686-w64-mingw32-gcc \
+      CXX=$B/i686-w64-mingw32-g++ \
+      RC=$B/i686-w64-mingw32-windres
+
+This gives `b/g_x86/7za.exe`, linked statically against the GCC runtime and
+importing only system DLLs. `UI/Console` (`7z.exe`) builds the same way.
+
+Known problem: `Bundles/Format7zF` (`7z.dll`) does not build with GCC 16. It
+stops on `-Werror=array-bounds` in `CPP/7zip/Common/ProgressUtils.h`, reached
+from `Archive/HandlerCont.cpp`. The root `GNUmakefile` passes
+`-Wno-error=array-bounds` for that reason; by hand, add
+`CXXFLAGS_BASE2=-Wno-error=array-bounds`.
+
+### With GCC or Clang, natively on Linux or macOS
+
+    cd CPP/7zip/Bundles/Alone2
+    make -j -f ../../cmpl_gcc.mak        # or cmpl_clang.mak
+
+That builds a native `7zz`. Useful as a quick check that a change still
+compiles, nothing more for this project.
+
+## Legacy Windows
+
+### The minimum Windows version switch
+
+`C/Precomp.h` defines `Z7_WIN32_WINNT_MIN` if nothing else has, and uses it
+for `_WIN32_WINNT`. In this fork the defaults are `0x0400` (NT 4.0) on x86,
+`0x0502` (Server 2003 / XP x64) on x64 and IA64, `0x0602` on 32-bit ARM and
+`0x0A00` on ARM64. Upstream's are `0x0500` on x86, `0x0503` on x64 and `0x0600`
+on both ARMs. Code all over the tree tests it to decide between
+calling a newer API directly and looking it up at run time or doing without:
+
+- `CPP/Windows/FileDir.cpp` - `CreateHardLinkW`, `MoveFileWithProgressW`
+- `CPP/Windows/FileFind.cpp`, `FileSystem.cpp`, `Shell.cpp`
+- `C/Alloc.c`
+- `CPP/7zip/UI/FileManager/` (`Panel.h`, `RootFolder.cpp`, `FSFolderCopy.cpp`)
+- `CPP/7zip/UI/GUI/GUI.cpp`, `Bundles/SFXWin/SfxWin.cpp`
+- `CPP/7zip/UI/Explorer/RegistryContextMenu.cpp`, `C/Util/7zipUninstall`
+
+To build for a different minimum, override it on the command line
+(`-DZ7_WIN32_WINNT_MIN=0x0500`) rather than editing the file.
+
+### Where things stand for NT 4.0
+
+Measured on the MinGW build of `7za.exe` above:
+
+- The PE header already asks for subsystem version 4.0.
+- With upstream's x86 default (`0x0500`), two imports are newer than NT 4.0:
+  `CreateHardLinkW` and `MoveFileWithProgressW` (both Windows 2000).
+- With this fork's default (`0x0400`) both are gone from the import table.
+- Not yet checked: whether NT 4.0's `msvcrt.dll` has every C runtime function
+  the MinGW build imports.
+
+`7zFM.exe` builds with MinGW but will not load on NT 4.0 as it is. Its import
+table has these, none of which a plain NT 4.0 has:
+
+- `CreateToolhelp32Snapshot`, `Process32FirstW`, `Process32NextW` (kernel32;
+  Windows 2000) - `UI/FileManager/PanelItemOpen.cpp`
+- `MonitorFromWindow`, `GetMonitorInfoA` (user32; Windows 2000)
+- `SHGetSpecialFolderPathW` (shell32 4.71, which NT 4.0 gets from the IE 4
+  desktop update) - `UI/FileManager/RootFolder.cpp`, whose run-time lookup is
+  only compiled below `0x0400`
+- `HtmlHelpW` from `hhctrl.ocx` (HTML Help; not part of NT 4.0). MinGW's
+  `libhtmlhelp.a` imports it directly, where the SDK's `htmlhelp.lib` loads
+  it on first use - `UI/FileManager/HelpUtils.cpp`
+- `InitCommonControlsEx` (comctl32 4.70, from IE 3 or later)
+
+### Other switches and helpers for old systems
+
+- `Z7_OLD_WIN_SDK` (`C/7zWindows.h`) - supplies declarations that old SDK
+  headers lack. Set automatically for old MSVC.
+- `OLD_COMPILER=1` (nmake) - for Visual C++ 6.
+- `_UNICODE` and `g_IsNT` - when a program is built without `_UNICODE`, it
+  checks at run time whether it is on NT and falls back to the ANSI API on
+  Windows 9x. `CPP/Windows/NtCheck.h` holds the check.
+- `Z7_NO_LONG_PATH`, `Z7_NO_LARGE_PAGES` - turn off the `\\?\` long path and
+  large page support. The SFX stubs already build with both.
