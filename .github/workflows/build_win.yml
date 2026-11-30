@@ -1,0 +1,219 @@
+# Builds 7-Zip for Windows with the top level GNUmakefile ("make all"), for
+# x86 and x64, and rolls the "ci-build" prerelease to the result.
+#
+# A cross build on Linux, with the MinGW toolchains from
+# https://github.com/Alex313031/mingw-build, not the distribution's:
+#
+#   x86   the i586 toolchain. Its runtime and its defaults are made for
+#         Windows NT 4.0, which is what the x86 build of this fork has to run
+#         on. The i686 one would build 7-Zip just as well, and the result
+#         would not start there.
+#   x64   the x64 toolchain. 64 bit Windows begins at XP x64 / Server 2003.
+#
+# Manual only. A full build of both takes a few minutes and nothing here
+# changes often enough to want one on every commit.
+
+name: Build 7-Zip Legacy
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# The build only reads the repository. The publish job below widens this for
+# itself.
+permissions:
+  contents: read
+
+# Update MinGW version here
+env:
+  MINGW_BASE_URL: https://github.com/Alex313031/mingw-build/releases/download/20261108
+
+jobs:
+  build:
+    name: MinGW ${{ matrix.arch }} Build
+    # Pinned, like the MinGW release above: the toolchains are Linux x64
+    # programs linked against the glibc of the system they were built on.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # arch       what the GNUmakefile calls it: make ARCH=<arch>
+          # toolchain  mingw_gcc_linux_<toolchain>.zip, which unpacks to a
+          #            directory of that name
+          # triple     the prefix of the tools in its bin directory
+          - arch: x86
+            toolchain: i586
+            triple: i586-w64-mingw32
+          - arch: x64
+            toolchain: x64
+            triple: x86_64-w64-mingw32
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Get 7-Zip Version Info
+        id: version
+        run: |
+          VERSION=$(sed -n 's/.*#define MY_VERSION_NUMBERS[[:space:]]*"\([^"]*\)".*/\1/p' C/7zVersion.h | head -1)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "short=${GITHUB_SHA:0:7}" >> "$GITHUB_OUTPUT"
+
+      - name: Install Build Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y make wget zip unzip
+
+      - name: Download MinGW (${{ matrix.toolchain }})
+        run: |
+          wget -nv "${MINGW_BASE_URL}/mingw_gcc_linux_${{ matrix.toolchain }}.zip"
+          unzip -q -o "mingw_gcc_linux_${{ matrix.toolchain }}.zip" -d "$HOME"
+          rm -f "mingw_gcc_linux_${{ matrix.toolchain }}.zip"
+          # Fail here, not in the middle of the build, if the compiler cannot
+          # run on this runner or the archive is laid out differently.
+          "$HOME/${{ matrix.toolchain }}/bin/${{ matrix.triple }}-gcc" --version
+
+      # CROSS_COMPILE and not PATH: for x86 the GNUmakefile would look for
+      # i686-w64-mingw32-gcc, and this toolchain's tools are i586-w64-mingw32-.
+      # The log goes to a file because it is one full compiler command line
+      # per source file; the end of it is shown if the build fails.
+      - name: Build ${{ matrix.arch }}
+        run: |
+          make -j"$(nproc)" ARCH=${{ matrix.arch }} \
+            CROSS_COMPILE="$HOME/${{ matrix.toolchain }}/bin/${{ matrix.triple }}-" \
+            all > build.log 2>&1 || { tail -100 build.log; exit 1; }
+          grep '^Built ' build.log
+
+      - name: Upload Build Log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: log-mingw-${{ matrix.arch }}
+          path: build.log
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Show Built Binaries
+        run: ls -la out/${{ matrix.arch }}
+
+      # What makes this fork what it is, checked where it is cheap: that the
+      # x86 programs still say they run on Windows NT 4.0, and that none of
+      # them imports a function NT 4.0 does not have. The list is the ones
+      # the code used to import and now looks up when it runs, so this
+      # catches one of them coming back, with an upstream update for example.
+      # It cannot catch a new one; only running on NT 4.0 does that.
+      - name: Check NT 4.0 Compatibility
+        if: matrix.arch == 'x86'
+        run: |
+          OBJDUMP="$HOME/${{ matrix.toolchain }}/bin/${{ matrix.triple }}-objdump"
+          BAD='CreateToolhelp32Snapshot|Process32First|Process32Next|MonitorFromWindow|GetMonitorInfo|SHGetSpecialFolderPath|SHGetFolderPath|HtmlHelp|InitCommonControlsEx'
+          status=0
+          for f in out/x86/*.exe out/x86/*.dll out/x86/*.sfx; do
+            "$OBJDUMP" -p "$f" > dump.txt
+            major=$(awk '/^MajorSubsystemVersion/ { print $2 }' dump.txt)
+            if [ "$major" != 4 ]; then
+              echo "ERROR: $f has subsystem version $major, not 4"
+              status=1
+            fi
+            if grep -E "$BAD" dump.txt; then
+              echo "ERROR: $f imports the above, which Windows NT 4.0 does not have"
+              status=1
+            fi
+          done
+          exit $status
+
+      # The programs without the object files, and not zipped: GitHub zips
+      # every artifact itself, so a zip here would come down as a zip in a
+      # zip. The publish job makes the real ones.
+      - name: Upload Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: 7zip-legacy_${{ steps.version.outputs.version }}_${{ matrix.arch }}_${{ steps.version.outputs.short }}
+          path: |
+            out/${{ matrix.arch }}/**
+            !out/${{ matrix.arch }}/obj/**
+          if-no-files-found: error
+          retention-days: 7
+
+  # Rolls the fixed "ci-build" prerelease to this commit, so that the latest
+  # build is always at the same address:
+  #   .../releases/download/ci-build/7zip-legacy_x86.zip
+  #   .../releases/download/ci-build/7zip-legacy_x64.zip
+  #
+  # A job of its own so that only it can write to the repository, and so that
+  # nothing is released unless both builds above passed.
+  #
+  # Only from the default branch, which is "alex" here. This workflow is
+  # started by hand on whatever branch is picked, and a run on another one
+  # must not replace the release with something that is not merged.
+  publish:
+    name: Publish CI Build
+    needs: build
+    if: ${{ success() && github.ref == 'refs/heads/alex' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+
+    steps:
+      # For C/7zVersion.h and git log, both of which go in the notes.
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Each artifact into a directory named after it.
+      - name: Download Build Output
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          pattern: 7zip-legacy_*
+
+      # One zip per architecture, with the programs at its top level. The
+      # names are fixed, see above. A release asset is served as it was
+      # uploaded, so this is the file people get.
+      - name: Package
+        run: |
+          mkdir -p dist
+          for arch in x86 x64; do
+            dir=$(ls -d artifacts/7zip-legacy_*_"${arch}"_* 2>/dev/null | head -1)
+            if [ -z "$dir" ] || [ ! -f "$dir/7z.exe" ]; then
+              echo "ERROR: no build output for $arch"
+              exit 1
+            fi
+            (cd "$dir" && zip -q -r -9 "$GITHUB_WORKSPACE/dist/7zip-legacy_${arch}.zip" .)
+          done
+          ls -la dist
+          for z in dist/*.zip; do unzip -l "$z"; done
+
+      - name: Upload ci-build Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(sed -n 's/.*#define MY_VERSION_NUMBERS[[:space:]]*"\([^"]*\)".*/\1/p' C/7zVersion.h | head -1)
+          # A header, then the whole commit message.
+          {
+            echo "Automated build of 7-Zip Legacy $VERSION at commit ${{ github.sha }}"
+            echo
+            echo "Built with \`make all\` and MinGW ${MINGW_BASE_URL##*/} from"
+            echo "https://github.com/Alex313031/mingw-build: the i586 toolchain for x86"
+            echo "(Windows NT 4.0 and later), the x64 toolchain for x64 (Windows XP x64"
+            echo "and later)."
+            echo
+            echo "These are the programs alone, not an installer: no translations and"
+            echo "no help file."
+            echo
+            echo "----"
+            git log -1 --format='%B'
+          } > release-notes.md
+          # Delete the old release and its tag and make them again at this
+          # commit, so that the tag points at what the files were built from.
+          gh release delete ci-build --cleanup-tag --yes || true
+          gh release create ci-build dist/*.zip \
+            --target "${{ github.sha }}" \
+            --title "CI Build (latest)" \
+            --prerelease \
+            --notes-file release-notes.md
