@@ -1,0 +1,167 @@
+# Copyright (c) 2026 Alex313031
+
+import("../../../../7zip.gni")
+
+# 7zG.exe: the windows 7-Zip shows for compressing, extracting and
+# benchmarking, started by the File Manager and the shell extension.
+# Loads formats and codecs from 7z.dll.
+sevenzip_binary("7zg") {
+  target_type = "executable"
+  output_name = "7zG"
+
+  defines = [
+    "Z7_LANG",
+    "Z7_EXTERNAL_CODECS",
+    "Z7_DEVICE_FILE",
+  ]
+
+  libs = [
+    "comctl32",
+    "htmlhelp",
+    "comdlg32",
+    "gdi32",
+  ]
+
+  data_deps = [ "../../Bundles/Format7zF:7z_dll" ]
+
+  sources = [
+    "BenchmarkDialog.cpp",
+    "CompressDialog.cpp",
+    "ExtractDialog.cpp",
+    "ExtractGUI.cpp",
+    "GUI.cpp",
+    "HashGUI.cpp",
+    "UpdateCallbackGUI.cpp",
+    "UpdateCallbackGUI2.cpp",
+    "UpdateGUI.cpp",
+    "resource.rc",
+  ]
+
+  common = [
+    "CommandLineParser",
+    "CRC",
+    "DynLimBuf",
+    "IntToString",
+    "Lang",
+    "ListFileUtils",
+    "MyString",
+    "MyVector",
+    "NewHandler",
+    "StringConvert",
+    "StringToInt",
+    "UTFConvert",
+    "Wildcard",
+  ]
+
+  win = [
+    "Clipboard",
+    "CommonDialog",
+    "DLL",
+    "ErrorMsg",
+    "FileDir",
+    "FileFind",
+    "FileIO",
+    "FileLink",
+    "FileName",
+    "FileSystem",
+    "MemoryGlobal",
+    "MemoryLock",
+    "PropVariant",
+    "PropVariantConv",
+    "Registry",
+    "ResourceString",
+    "Shell",
+    "Synchronization",
+    "System",
+    "SystemInfo",
+    "TimeUtils",
+    "Window",
+  ]
+
+  win_ctrl = [
+    "ComboBox",
+    "Dialog",
+    "ListView",
+  ]
+
+  sevenzip_common = [
+    "CreateCoder",
+    "FilePathAutoRename",
+    "FileStreams",
+    "FilterCoder",
+    "LimitedStreams",
+    "MethodProps",
+    "MultiOutStream",
+    "ProgressUtils",
+    "PropId",
+    "StreamObjects",
+    "StreamUtils",
+    "UniqBlocks",
+  ]
+
+  ui_common = [
+    "ArchiveCommandLine",
+    "ArchiveExtractCallback",
+    "ArchiveOpenCallback",
+    "Bench",
+    "DefaultName",
+    "EnumDirItems",
+    "Extract",
+    "ExtractingFilePath",
+    "HashCalc",
+    "LoadCodecs",
+    "OpenArchive",
+    "PropIDUtils",
+    "SetProperties",
+    "SortUtils",
+    "TempFiles",
+    "Update",
+    "UpdateAction",
+    "UpdateCallback",
+    "UpdatePair",
+    "UpdateProduce",
+    "WorkDir",
+    "ZipRegistry",
+  ]
+
+  explorer = [ "MyMessages" ]
+
+  fm = [
+    "EditDialog",
+    "ExtractCallback",
+    "FormatUtils",
+    "HelpUtils",
+    "LangUtils",
+    "ListViewDialog",
+    "MemDialog",
+    "OpenCallback",
+    "ProgramLocation",
+    "PropertyName",
+    "RegistryUtils",
+    "SplitUtils",
+    "StringUtils",
+    "OverwriteDialog",
+    "PasswordDialog",
+    "ProgressDialog2",
+    "BrowseDialog",
+    "ComboDialog",
+    "SysIconUtils",
+  ]
+
+  ar_common = [
+    "ItemNameUtils",
+    "OutStreamWithCRC",
+  ]
+
+  compress = [ "CopyCoder" ]
+
+  c = [
+    "Alloc",
+    "CpuArch",
+    "DllSecur",
+    "Threads",
+    "7zCrc",
+    "7zCrcOpt",
+    "Sort",
+  ]
+}

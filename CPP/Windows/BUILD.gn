@@ -1,0 +1,47 @@
+# Copyright (c) 2026 Alex313031
+
+import("../../7zip.gni")
+
+# C++ wrappers around the Win32 API: files and directories, the registry,
+# DLLs, threads and locks, PROPVARIANT, the shell. The ones for windows,
+# dialogs and the common controls are a library of their own, in Control.
+#
+# Compiled with no Z7_ defines, like cpp_common; see CPP/Common/BUILD.gn for
+# who can link it.
+static_library("cpp_windows") {
+  configs += [ sevenzip_config ]
+  sources = [
+    "COM.cpp",
+    "Clipboard.cpp",
+    "CommonDialog.cpp",
+    "Console.cpp",
+    "DLL.cpp",
+    "ErrorMsg.cpp",
+    "FileDir.cpp",
+    "FileFind.cpp",
+    "FileIO.cpp",
+    "FileLink.cpp",
+    "FileMapping.cpp",
+    "FileName.cpp",
+    "FileSystem.cpp",
+    "MemoryGlobal.cpp",
+    "MemoryLock.cpp",
+    "Menu.cpp",
+    "NationalTime.cpp",
+    "Net.cpp",
+    "ProcessMessages.cpp",
+    "ProcessUtils.cpp",
+    "PropVariant.cpp",
+    "PropVariantConv.cpp",
+    "PropVariantUtils.cpp",
+    "Registry.cpp",
+    "ResourceString.cpp",
+    "SecurityUtils.cpp",
+    "Shell.cpp",
+    "Synchronization.cpp",
+    "System.cpp",
+    "SystemInfo.cpp",
+    "TimeUtils.cpp",
+    "Window.cpp",
+  ]
+}

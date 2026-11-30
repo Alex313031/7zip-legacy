@@ -1,0 +1,33 @@
+# Copyright (c) 2026 Alex313031
+
+group("7zip") {
+  public_deps = [
+    ":7zip_com",  # COM style interfaces everything in this dir communicates
+                  # through
+    "Bundles:7zip_bundles",  # Standalone statically linked bundles of programs
+    "UI:7zip_ui",  # 7-Zip proper, the user facing GUI and console programs
+  ]
+  # Not targets, because no two programs compile them the same way. Each
+  # program lists the files it takes from these; see 7zip.gni.
+  #   Archive    Archive handlers
+  #   Compress   C++ codec classes
+  #   Crypto     Cryptography
+  #   Common     Streams, buffers and coder plumbing used by all of the above
+}
+
+# The interfaces a program and 7z.dll talk to each other through: streams,
+# coders, archives and the callbacks for progress, passwords and extraction.
+# Headers only. A program that uses 7z.dll and nothing else from 7-Zip needs
+# these and no more; see UI/Client7z.
+source_set("7zip_com") {
+  sources = [
+    "Archive/IArchive.h",
+    "ICoder.h",
+    "IDecl.h",
+    "IPassword.h",
+    "IProgress.h",
+    "IStream.h",
+    "PropID.h",
+    "UI/Common/IFileExtractCallback.h",
+  ]
+}

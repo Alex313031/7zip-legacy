@@ -1,0 +1,119 @@
+# Copyright (c) 2026 Alex313031
+
+import("../../../../7zip.gni")
+
+# 7-ZipFar.dll: the plugin for the FAR Manager. Loads formats and codecs
+# from 7z.dll.
+sevenzip_binary("7z_far") {
+  target_type = "shared_library"
+  output_name = "7-ZipFar"
+  def = "Far.def"
+
+  defines = [ "Z7_EXTERNAL_CODECS" ]
+
+  data_deps = [ "../../Bundles/Format7zF:7z_dll" ]
+
+  sources = [
+    "ExtractEngine.cpp",
+    "Far.cpp",
+    "FarUtils.cpp",
+    "OverwriteDialogFar.cpp",
+    "Plugin.cpp",
+    "PluginCommon.cpp",
+    "PluginDelete.cpp",
+    "PluginRead.cpp",
+    "PluginWrite.cpp",
+    "ProgressBox.cpp",
+    "UpdateCallbackFar.cpp",
+    "resource.rc",
+  ]
+
+  common = [
+    "DynLimBuf",
+    "IntToString",
+    "NewHandler",
+    "MyString",
+    "StringConvert",
+    "StringToInt",
+    "MyVector",
+    "UTFConvert",
+    "Wildcard",
+  ]
+
+  win = [
+    "DLL",
+    "ErrorMsg",
+    "FileDir",
+    "FileFind",
+    "FileIO",
+    "FileLink",
+    "FileName",
+    "FileSystem",
+    "PropVariant",
+    "PropVariantConv",
+    "Registry",
+    "ResourceString",
+    "Synchronization",
+    "System",
+    "TimeUtils",
+  ]
+
+  sevenzip_common = [
+    "CreateCoder",
+    "FilePathAutoRename",
+    "FileStreams",
+    "FilterCoder",
+    "LimitedStreams",
+    "MethodProps",
+    "ProgressUtils",
+    "PropId",
+    "StreamObjects",
+    "StreamUtils",
+    "UniqBlocks",
+  ]
+
+  ui_common = [
+    "ArchiveExtractCallback",
+    "ArchiveOpenCallback",
+    "DefaultName",
+    "EnumDirItems",
+    "ExtractingFilePath",
+    "HashCalc",
+    "LoadCodecs",
+    "OpenArchive",
+    "PropIDUtils",
+    "SetProperties",
+    "SortUtils",
+    "UpdateAction",
+    "UpdateCallback",
+    "UpdatePair",
+    "UpdateProduce",
+    "WorkDir",
+    "ZipRegistry",
+  ]
+
+  agent = [
+    "Agent",
+    "AgentOut",
+    "AgentProxy",
+    "ArchiveFolder",
+    "ArchiveFolderOut",
+    "UpdateCallbackAgent",
+  ]
+
+  ar_common = [
+    "ItemNameUtils",
+    "OutStreamWithCRC",
+  ]
+
+  compress = [ "CopyCoder" ]
+
+  c = [
+    "Alloc",
+    "CpuArch",
+    "Threads",
+    "7zCrc",
+    "7zCrcOpt",
+    "Sort",
+  ]
+}

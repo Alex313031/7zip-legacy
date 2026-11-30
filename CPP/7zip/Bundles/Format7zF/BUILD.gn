@@ -1,0 +1,352 @@
+# Copyright (c) 2026 Alex313031
+
+import("../../../../7zip.gni")
+
+# 7z.dll: every archive format and codec 7-Zip has. 7z.exe, 7zFM.exe, 7zG.exe
+# and the FAR plugin load it; without it they can open nothing.
+sevenzip_binary("7z_dll") {
+  target_type = "shared_library"
+  output_name = "7z"
+  def = "../../Archive/Archive2.def"
+
+  defines = [ "Z7_EXTERNAL_CODECS" ]
+
+  sources = [ "resource.rc" ]
+
+  common = [
+    "CRC",
+    "CrcReg",
+    "DynLimBuf",
+    "IntToString",
+    "LzFindPrepare",
+    "Md5Reg",
+    "MyMap",
+    "MyString",
+    "MyVector",
+    "MyXml",
+    "NewHandler",
+    "Sha1Reg",
+    "Sha256Reg",
+    "Sha3Reg",
+    "Sha512Reg",
+    "Sha512Prepare",
+    "StringConvert",
+    "StringToInt",
+    "UTFConvert",
+    "Wildcard",
+    "Xxh64Reg",
+    "XzCrc64Init",
+    "XzCrc64Reg",
+    "Sha1Prepare",
+    "Sha256Prepare",
+  ]
+
+  win = [
+    "FileDir",
+    "FileFind",
+    "FileIO",
+    "FileName",
+    "PropVariant",
+    "PropVariantConv",
+    "PropVariantUtils",
+    "Synchronization",
+    "System",
+    "TimeUtils",
+  ]
+
+  sevenzip_common = [
+    "CreateCoder",
+    "CWrappers",
+    "InBuffer",
+    "InOutTempBuffer",
+    "FilterCoder",
+    "LimitedStreams",
+    "LockedStream",
+    "MemBlocks",
+    "MethodId",
+    "MethodProps",
+    "OffsetStream",
+    "OutBuffer",
+    "OutMemStream",
+    "ProgressMt",
+    "ProgressUtils",
+    "PropId",
+    "StreamBinder",
+    "StreamObjects",
+    "StreamUtils",
+    "UniqBlocks",
+    "VirtThread",
+  ]
+
+  ar_common = [
+    "CoderMixer2",
+    "DummyOutStream",
+    "FindSignature",
+    "InStreamWithCRC",
+    "ItemNameUtils",
+    "MultiStream",
+    "OutStreamWithCRC",
+    "OutStreamWithSha1",
+    "HandlerOut",
+    "ParseProperties",
+  ]
+
+  ar = [
+    "ApfsHandler",
+    "ApmHandler",
+    "ArHandler",
+    "ArjHandler",
+    "Base64Handler",
+    "Bz2Handler",
+    "ComHandler",
+    "CpioHandler",
+    "CramfsHandler",
+    "DeflateProps",
+    "DmgHandler",
+    "ElfHandler",
+    "ExtHandler",
+    "FatHandler",
+    "FlvHandler",
+    "GzHandler",
+    "GptHandler",
+    "HandlerCont",
+    "HfsHandler",
+    "IhexHandler",
+    "LpHandler",
+    "LzhHandler",
+    "LzmaHandler",
+    "MachoHandler",
+    "MbrHandler",
+    "MslzHandler",
+    "MubHandler",
+    "NtfsHandler",
+    "PeHandler",
+    "PpmdHandler",
+    "QcowHandler",
+    "RpmHandler",
+    "SparseHandler",
+    "SplitHandler",
+    "SquashfsHandler",
+    "SwfHandler",
+    "UefiHandler",
+    "VdiHandler",
+    "VhdHandler",
+    "VhdxHandler",
+    "VmdkHandler",
+    "XarHandler",
+    "XzHandler",
+    "ZHandler",
+    "ZstdHandler",
+    "ArchiveExports",
+    "DllExports2",
+  ]
+
+  ar_7z = [
+    "7zCompressionMode",
+    "7zDecode",
+    "7zEncode",
+    "7zExtract",
+    "7zFolderInStream",
+    "7zHandler",
+    "7zHandlerOut",
+    "7zHeader",
+    "7zIn",
+    "7zOut",
+    "7zProperties",
+    "7zSpecStream",
+    "7zUpdate",
+    "7zRegister",
+  ]
+
+  ar_cab = [
+    "CabBlockInStream",
+    "CabHandler",
+    "CabHeader",
+    "CabIn",
+    "CabRegister",
+  ]
+
+  ar_chm = [
+    "ChmHandler",
+    "ChmIn",
+  ]
+
+  ar_iso = [
+    "IsoHandler",
+    "IsoHeader",
+    "IsoIn",
+    "IsoRegister",
+  ]
+
+  ar_nsis = [
+    "NsisDecode",
+    "NsisHandler",
+    "NsisIn",
+    "NsisRegister",
+  ]
+
+  ar_rar = [
+    "RarHandler",
+    "Rar5Handler",
+  ]
+
+  ar_tar = [
+    "TarHandler",
+    "TarHandlerOut",
+    "TarHeader",
+    "TarIn",
+    "TarOut",
+    "TarUpdate",
+    "TarRegister",
+  ]
+
+  ar_udf = [
+    "UdfHandler",
+    "UdfIn",
+  ]
+
+  ar_wim = [
+    "WimHandler",
+    "WimHandlerOut",
+    "WimIn",
+    "WimRegister",
+  ]
+
+  ar_zip = [
+    "ZipAddCommon",
+    "ZipHandler",
+    "ZipHandlerOut",
+    "ZipIn",
+    "ZipItem",
+    "ZipOut",
+    "ZipUpdate",
+    "ZipRegister",
+  ]
+
+  compress = [
+    "Bcj2Coder",
+    "Bcj2Register",
+    "BcjCoder",
+    "BcjRegister",
+    "BitlDecoder",
+    "BranchMisc",
+    "BranchRegister",
+    "ByteSwap",
+    "BZip2Crc",
+    "BZip2Decoder",
+    "BZip2Encoder",
+    "BZip2Register",
+    "CopyCoder",
+    "CopyRegister",
+    "Deflate64Register",
+    "DeflateDecoder",
+    "DeflateEncoder",
+    "DeflateRegister",
+    "DeltaFilter",
+    "ImplodeDecoder",
+    "LzfseDecoder",
+    "LzhDecoder",
+    "Lzma2Decoder",
+    "Lzma2Encoder",
+    "Lzma2Register",
+    "LzmaDecoder",
+    "LzmaEncoder",
+    "LzmaRegister",
+    "LzmsDecoder",
+    "LzOutWindow",
+    "LzxDecoder",
+    "PpmdDecoder",
+    "PpmdEncoder",
+    "PpmdRegister",
+    "PpmdZip",
+    "QuantumDecoder",
+    "Rar1Decoder",
+    "Rar2Decoder",
+    "Rar3Decoder",
+    "Rar3Vm",
+    "Rar5Decoder",
+    "RarCodecsRegister",
+    "ShrinkDecoder",
+    "XpressDecoder",
+    "XzDecoder",
+    "XzEncoder",
+    "ZlibDecoder",
+    "ZlibEncoder",
+    "ZDecoder",
+    "ZstdDecoder",
+    "CodecExports",
+  ]
+
+  crypto = [
+    "7zAes",
+    "7zAesRegister",
+    "HmacSha1",
+    "HmacSha256",
+    "MyAes",
+    "MyAesReg",
+    "Pbkdf2HmacSha1",
+    "RandGen",
+    "Rar20Crypto",
+    "Rar5Aes",
+    "RarAes",
+    "WzAes",
+    "ZipCrypto",
+    "ZipStrong",
+  ]
+
+  c = [
+    "7zBuf2",
+    "7zStream",
+    "Alloc",
+    "Bcj2",
+    "Bcj2Enc",
+    "Blake2s",
+    "Bra",
+    "Bra86",
+    "BraIA64",
+    "BwtSort",
+    "CpuArch",
+    "Delta",
+    "HuffEnc",
+    "LzFind",
+    "LzFindMt",
+    "Lzma2Dec",
+    "Lzma2DecMt",
+    "Lzma2Enc",
+    "LzmaDec",
+    "LzmaEnc",
+    "Md5",
+    "MtCoder",
+    "MtDec",
+    "Ppmd7",
+    "Ppmd7Dec",
+    "Ppmd7aDec",
+    "Ppmd7Enc",
+    "Ppmd8",
+    "Ppmd8Dec",
+    "Ppmd8Enc",
+    "Sha3",
+    "Sha512",
+    "Sha512Opt",
+    "SwapBytes",
+    "Threads",
+    "Xxh64",
+    "Xz",
+    "XzDec",
+    "XzEnc",
+    "XzIn",
+    "ZstdDec",
+    "Aes",
+    "AesOpt",
+    "7zCrc",
+    "7zCrcOpt",
+    "XzCrc64",
+    "XzCrc64Opt",
+    "LzFindOpt",
+    "Sha1",
+    "Sha1Opt",
+    "Sha256",
+    "Sha256Opt",
+    "Sort",
+  ]
+}

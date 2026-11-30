@@ -1,0 +1,123 @@
+# Copyright (c) 2026 Alex313031
+
+import("../../../../7zip.gni")
+
+# 7z.exe: the command line program. It has no formats or codecs of its own
+# and loads them from 7z.dll, which has to be beside it.
+sevenzip_binary("7z") {
+  target_type = "executable"
+  output_name = "7z"
+  is_console = true
+
+  defines = [
+    "Z7_EXTERNAL_CODECS",
+    "Z7_DEVICE_FILE",
+  ]
+
+  data_deps = [ "../../Bundles/Format7zF:7z_dll" ]
+
+  sources = [
+    "BenchCon.cpp",
+    "ConsoleClose.cpp",
+    "ExtractCallbackConsole.cpp",
+    "HashCon.cpp",
+    "List.cpp",
+    "Main.cpp",
+    "MainAr.cpp",
+    "OpenCallbackConsole.cpp",
+    "PercentPrinter.cpp",
+    "UpdateCallbackConsole.cpp",
+    "UserInputUtils.cpp",
+    "resource.rc",
+  ]
+
+  common = [
+    "CommandLineParser",
+    "CRC",
+    "DynLimBuf",
+    "IntToString",
+    "ListFileUtils",
+    "NewHandler",
+    "StdInStream",
+    "StdOutStream",
+    "MyString",
+    "StringConvert",
+    "StringToInt",
+    "UTFConvert",
+    "MyVector",
+    "Wildcard",
+  ]
+
+  win = [
+    "DLL",
+    "ErrorMsg",
+    "FileDir",
+    "FileFind",
+    "FileIO",
+    "FileLink",
+    "FileName",
+    "FileSystem",
+    "MemoryLock",
+    "PropVariant",
+    "PropVariantConv",
+    "Registry",
+    "System",
+    "SystemInfo",
+    "TimeUtils",
+  ]
+
+  sevenzip_common = [
+    "CreateCoder",
+    "FilePathAutoRename",
+    "FileStreams",
+    "FilterCoder",
+    "LimitedStreams",
+    "MethodProps",
+    "MultiOutStream",
+    "ProgressUtils",
+    "PropId",
+    "StreamObjects",
+    "StreamUtils",
+    "UniqBlocks",
+  ]
+
+  ui_common = [
+    "ArchiveCommandLine",
+    "ArchiveExtractCallback",
+    "ArchiveOpenCallback",
+    "Bench",
+    "DefaultName",
+    "EnumDirItems",
+    "Extract",
+    "ExtractingFilePath",
+    "HashCalc",
+    "LoadCodecs",
+    "OpenArchive",
+    "PropIDUtils",
+    "SetProperties",
+    "SortUtils",
+    "TempFiles",
+    "Update",
+    "UpdateAction",
+    "UpdateCallback",
+    "UpdatePair",
+    "UpdateProduce",
+  ]
+
+  ar_common = [
+    "ItemNameUtils",
+    "OutStreamWithCRC",
+  ]
+
+  compress = [ "CopyCoder" ]
+
+  c = [
+    "Alloc",
+    "CpuArch",
+    "Threads",
+    "7zCrc",
+    "7zCrcOpt",
+    "Sort",
+    "DllSecur",
+  ]
+}

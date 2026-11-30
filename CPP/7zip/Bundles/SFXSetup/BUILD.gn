@@ -1,0 +1,137 @@
+# Copyright (c) 2026 Alex313031
+
+import("../../../../7zip.gni")
+
+# 7zS.sfx: the self-extractor module for installers. Extracts to a temporary
+# folder and runs the setup program in the archive.
+sevenzip_binary("7zs_sfx") {
+  target_type = "executable"
+  output_name = "7zS"
+  output_extension = "sfx"
+
+  defines = [
+    "Z7_NO_REGISTRY",
+    "Z7_EXTRACT_ONLY",
+    "Z7_NO_READ_FROM_CODER",
+    "Z7_SFX",
+    "Z7_NO_CRYPTO",
+    "Z7_NO_LONG_PATH",
+    "Z7_NO_LARGE_PAGES",
+  ]
+
+  sources = [
+    "ExtractCallbackSfx.cpp",
+    "ExtractEngine.cpp",
+    "SfxSetup.cpp",
+    "resource.rc",
+  ]
+
+  common = [
+    "CommandLineParser",
+    "CRC",
+    "IntToString",
+    "NewHandler",
+    "MyString",
+    "StringConvert",
+    "TextConfig",
+    "UTFConvert",
+    "MyVector",
+    "Wildcard",
+  ]
+
+  win = [
+    "DLL",
+    "ErrorMsg",
+    "FileDir",
+    "FileFind",
+    "FileIO",
+    "FileName",
+    "PropVariant",
+    "ResourceString",
+    "Synchronization",
+    "System",
+    "TimeUtils",
+    "Window",
+  ]
+
+  win_ctrl = [ "Dialog" ]
+
+  sevenzip_common = [
+    "CreateCoder",
+    "CWrappers",
+    "FileStreams",
+    "InBuffer",
+    "FilterCoder",
+    "LimitedStreams",
+    "OutBuffer",
+    "ProgressUtils",
+    "PropId",
+    "StreamBinder",
+    "StreamObjects",
+    "StreamUtils",
+    "VirtThread",
+  ]
+
+  ui_common = [
+    "ArchiveOpenCallback",
+    "DefaultName",
+    "LoadCodecs",
+    "OpenArchive",
+  ]
+
+  explorer = [ "MyMessages" ]
+
+  fm = [
+    "FormatUtils",
+    "ProgressDialog",
+  ]
+
+  ar_common = [
+    "CoderMixer2",
+    "ItemNameUtils",
+    "OutStreamWithCRC",
+  ]
+
+  ar_7z = [
+    "7zDecode",
+    "7zExtract",
+    "7zHandler",
+    "7zIn",
+    "7zRegister",
+  ]
+
+  compress = [
+    "Bcj2Coder",
+    "Bcj2Register",
+    "BcjCoder",
+    "BcjRegister",
+    "BranchMisc",
+    "BranchRegister",
+    "CopyCoder",
+    "CopyRegister",
+    "DeltaFilter",
+    "Lzma2Decoder",
+    "Lzma2Register",
+    "LzmaDecoder",
+    "LzmaRegister",
+  ]
+
+  c = [
+    "7zStream",
+    "Alloc",
+    "Bcj2",
+    "Bra",
+    "Bra86",
+    "BraIA64",
+    "CpuArch",
+    "Delta",
+    "DllSecur",
+    "Lzma2Dec",
+    "Lzma2DecMt",
+    "LzmaDec",
+    "MtDec",
+    "Threads",
+    "7zCrc",
+    "7zCrcOpt",
+  ]
+}

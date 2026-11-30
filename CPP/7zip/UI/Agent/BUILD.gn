@@ -1,0 +1,9 @@
+# Copyright (c) 2026 Alex313031
+
+# No target here.
+#
+# This directory is the code that shows an archive as a folder, for the File
+# Manager and the FAR plugin. It is compiled three different ways by the three
+# programs that use it (7zFM.exe, the standalone 7zFM.exe and 7-ZipFar.dll),
+# so there is no one library to make of it. Each of them names the files it
+# takes from here in its "agent" list; see 7zip.gni.

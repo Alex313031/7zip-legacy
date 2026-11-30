@@ -1,0 +1,23 @@
+# Copyright (c) 2026 Alex313031
+
+import("../../../7zip.gni")
+
+# LZMAc.exe: compresses one file to the .lzma format and back. The C one;
+# CPP/7zip/Bundles/LzmaCon is the same idea in C++, with a benchmark.
+#
+# Sets no defines of its own, so it can link the library in C/ in place of
+# compiling its own copies.
+executable("lzmac") {
+  output_name = "LZMAc"
+  configs -= [
+    "//build/config/win:unicode",
+    "//build/config/win:windowed_subsystem",
+  ]
+  configs += [
+    "//build/config/win:unicode_base",
+    "//build/config/win:console_subsystem",
+    sevenzip_config,
+  ]
+  sources = [ "LzmaUtil.c" ]
+  deps = [ "../..:7zip_common" ]
+}

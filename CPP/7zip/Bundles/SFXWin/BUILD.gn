@@ -1,0 +1,180 @@
+# Copyright (c) 2026 Alex313031
+
+import("../../../../7zip.gni")
+
+# 7z.sfx: the self-extractor module with a window, which asks where to
+# extract to. The one 7zFM.exe uses for "Create SFX archive".
+sevenzip_binary("7z_sfx") {
+  target_type = "executable"
+  output_name = "7z"
+  output_extension = "sfx"
+
+  defines = [
+    "Z7_NO_REGISTRY",
+    "Z7_EXTRACT_ONLY",
+    "Z7_NO_READ_FROM_CODER",
+    "Z7_SFX",
+    "Z7_NO_LONG_PATH",
+    "Z7_NO_LARGE_PAGES",
+  ]
+
+  libs = [
+    "comctl32",
+    "comdlg32",
+  ]
+
+  sources = [
+    "SfxWin.cpp",
+    "resource.rc",
+  ]
+
+  common = [
+    "CRC",
+    "CommandLineParser",
+    "IntToString",
+    "NewHandler",
+    "MyString",
+    "StringConvert",
+    "MyVector",
+    "Wildcard",
+    "Sha256Prepare",
+  ]
+
+  win = [
+    "Clipboard",
+    "CommonDialog",
+    "DLL",
+    "ErrorMsg",
+    "FileDir",
+    "FileFind",
+    "FileIO",
+    "FileName",
+    "MemoryGlobal",
+    "PropVariant",
+    "PropVariantConv",
+    "ResourceString",
+    "Shell",
+    "Synchronization",
+    "System",
+    "TimeUtils",
+    "Window",
+  ]
+
+  win_ctrl = [
+    "ComboBox",
+    "Dialog",
+    "ListView",
+  ]
+
+  sevenzip_common = [
+    "CreateCoder",
+    "CWrappers",
+    "FilePathAutoRename",
+    "FileStreams",
+    "InBuffer",
+    "FilterCoder",
+    "LimitedStreams",
+    "OutBuffer",
+    "ProgressUtils",
+    "PropId",
+    "StreamBinder",
+    "StreamObjects",
+    "StreamUtils",
+    "VirtThread",
+  ]
+
+  ui_common = [
+    "ArchiveExtractCallback",
+    "ArchiveOpenCallback",
+    "DefaultName",
+    "Extract",
+    "ExtractingFilePath",
+    "LoadCodecs",
+    "OpenArchive",
+  ]
+
+  explorer = [ "MyMessages" ]
+
+  fm = [
+    "BrowseDialog",
+    "ComboDialog",
+    "ExtractCallback",
+    "FormatUtils",
+    "OverwriteDialog",
+    "PasswordDialog",
+    "ProgressDialog2",
+    "PropertyName",
+    "SysIconUtils",
+  ]
+
+  gui = [
+    "ExtractDialog",
+    "ExtractGUI",
+  ]
+
+  ar_common = [
+    "CoderMixer2",
+    "ItemNameUtils",
+    "MultiStream",
+    "OutStreamWithCRC",
+  ]
+
+  ar = [ "SplitHandler" ]
+
+  ar_7z = [
+    "7zDecode",
+    "7zExtract",
+    "7zHandler",
+    "7zIn",
+    "7zRegister",
+  ]
+
+  compress = [
+    "Bcj2Coder",
+    "Bcj2Register",
+    "BcjCoder",
+    "BcjRegister",
+    "BranchMisc",
+    "BranchRegister",
+    "CopyCoder",
+    "CopyRegister",
+    "DeltaFilter",
+    "Lzma2Decoder",
+    "Lzma2Register",
+    "LzmaDecoder",
+    "LzmaRegister",
+    "PpmdDecoder",
+    "PpmdRegister",
+  ]
+
+  crypto = [
+    "7zAes",
+    "7zAesRegister",
+    "MyAes",
+  ]
+
+  c = [
+    "7zStream",
+    "Alloc",
+    "Bcj2",
+    "Bra",
+    "Bra86",
+    "BraIA64",
+    "CpuArch",
+    "Delta",
+    "DllSecur",
+    "Lzma2Dec",
+    "Lzma2DecMt",
+    "LzmaDec",
+    "MtDec",
+    "Ppmd7",
+    "Ppmd7Dec",
+    "Threads",
+    "Aes",
+    "AesOpt",
+    "7zCrc",
+    "7zCrcOpt",
+    "Sha256",
+    "Sha256Opt",
+  ]
+}

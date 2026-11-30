@@ -1,0 +1,19 @@
+# Copyright (c) 2026 Alex313031
+
+group("7zip_bundles") {
+  public_deps = [
+    "Alone:7za",
+    "Alone2:7zz",
+    "Alone7z:7zr",
+    "Fm:7zfm_standalone",
+    "Format7z:7za_dll",
+    "Format7zExtract:7zxa_dll",
+    "Format7zExtractR:7zxr_dll",
+    "Format7zF:7z_dll",
+    "Format7zR:7zra_dll",
+    "LzmaCon:lzma",
+    "SFXCon:7zcon",
+    "SFXSetup:7zs_sfx",
+    "SFXWin:7z_sfx",
+  ]
+}

@@ -1,0 +1,45 @@
+# Copyright (c) 2026 Alex313031
+
+import("../../../7zip.gni")
+
+# 7zipInstall.exe: the 7-Zip installer. A 7z archive with the files to install
+# is appended to it when a release is made; without one it has nothing to
+# install.
+sevenzip_binary("7zip_install") {
+  target_type = "executable"
+  output_name = "7zipInstall"
+
+  defines = [
+    "Z7_LZMA_SIZE_OPT",
+    "Z7_NO_METHOD_LZMA2",
+    "Z7_NO_METHODS_FILTERS",
+    "Z7_USE_NATIVE_BRANCH_FILTER",
+    "Z7_EXTRACT_ONLY",
+  ]
+
+  # Upstream sets this for the installer of the 64 bit release.
+  if (current_cpu != "x86") {
+    defines += [ "Z7_64BIT_INSTALLER" ]
+  }
+
+  sources = [
+    "7zipInstall.c",
+    "resource.rc",
+  ]
+
+  c = [
+    "7zAlloc",
+    "7zArcIn",
+    "7zBuf",
+    "7zFile",
+    "7zDec",
+    "7zStream",
+    "Bcj2",
+    "Bra",
+    "CpuArch",
+    "DllSecur",
+    "LzmaDec",
+    "7zCrc",
+    "7zCrcOpt",
+  ]
+}

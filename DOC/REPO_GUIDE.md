@@ -150,12 +150,14 @@ file with a .7z archive appended.
 |------|------|-------|
 | `makefile` | `nmake` (MSVC, or clang-cl) | Present in every program directory. The official builds are made this way. |
 | `makefile.gcc` | GNU `make` (GCC, Clang, MinGW) | Present only for console programs and `7z.dll`. See the gap below. |
+| `GNUmakefile` | GNU `make` | At the root only. This fork's: runs the `makefile.gcc` files. |
+| `BUILD.gn`, `7zip.gni` | GN and Ninja, through [gn-legacy](https://github.com/Alex313031/gn-legacy) | This fork's. One `BUILD.gn` per program, see below. |
 | `*.dsp`, `*.dsw` | Visual C++ 6 | Project and workspace files. Upstream uses them for development and debugging only. |
 | `*.def` | linker | Export lists for the DLLs. |
 | `resource.rc`, `*.rc` | resource compiler | Version info, icons, dialogs, string tables. |
 | `*.manifest` | linker / `mt` | Application manifests. |
 
-There is no CMake, Meson, GN or `.vcxproj`/`.sln` anywhere.
+There is no CMake, Meson or `.vcxproj`/`.sln` anywhere.
 
 ### How an nmake makefile is put together
 
@@ -264,7 +266,10 @@ Visual Studio. Add `USE_NO_ASM=1` to do without.
 Programs land in `out/<arch>/`, object files in `out/<arch>/obj/<program>/`.
 Nothing is written into the source directories. It expects the MinGW tools on
 `PATH` under their target names (`i686-w64-mingw32-gcc`,
-`x86_64-w64-mingw32-gcc`); give `CROSS_COMPILE=` otherwise. It covers every
+`x86_64-w64-mingw32-windres`). On Windows a tool that is not there under that
+name is taken under its plain one (`gcc`, `windres`), so both kinds of MinGW
+distribution work. `CROSS_COMPILE=` overrides the prefix, and `make help` shows
+which tools were picked. It covers every
 program that has a `makefile.gcc`: upstream's ten, and `7zFM.exe`, whose
 `makefile.gcc` this fork added.
 
@@ -274,6 +279,74 @@ cross-compiling on Linux, so this fork spells those includes in lower case.
 MSVC does not care either way. After an update from upstream, a
 `fatal error: ...: No such file or directory` on a Windows header in a cross
 build means a new one has come in.
+
+### With GN and Ninja
+
+The `BUILD.gn` files (not upstream's; added by this fork) build everything
+upstream's nmake makefiles do: all 19 programs and DLLs under `CPP/7zip` and
+the six under `C/Util`. They are written for
+[gn-legacy](https://github.com/Alex313031/gn-legacy), which supplies the
+toolchain and the `//build` configuration they import, so this repository has
+to be inside a gn-legacy checkout:
+
+    cd gn-legacy
+    git clone https://github.com/Alex313031/7zip-legacy src/7zip-legacy
+
+Add `"7zip-legacy:7zip_all"` to `public_deps` in gn-legacy's `src/BUILD.gn`,
+then:
+
+    ./gn args out/7zip            # target_os = "win", target_cpu = "x86", ...
+    ./ninja -C out/7zip all       # or one program: 7z.exe, 7zFM.exe, 7z.dll
+
+The binaries land in the output directory itself.
+
+How the files are laid out:
+
+- `7zip.gni` at the root has the `sevenzip_binary()` template every program
+  is made with, and the list of directories shared code comes from.
+- The root `BUILD.gn` has the config every target is compiled with (warnings,
+  `Z7_WIN32_WINNT_MIN`).
+- Each program's directory has a `BUILD.gn` that says what the program is
+  called, which defines it is compiled with, and which files it takes from
+  each shared directory. Those lists are the nmake makefile's `*_OBJS` lists
+  under other names (`COMMON_OBJS` is `common`, `7ZIP_COMMON_OBJS` is
+  `sevenzip_common`, `AR_OBJS` is `ar`, `7Z_OBJS` is `ar_7z`, and so on), in
+  the same order, so the two can be compared line by line after an update
+  from upstream.
+- `BUILD.gn` in `C/`, `C/Util/`, `CPP/`, `CPP/7zip/`, `UI/` and `Bundles/`
+  are groups, one level of the tree each. `7zip_all` at the root is all of it.
+
+Why programs list files and do not link libraries: every program compiles the
+shared code with defines of its own, and the result differs. Of the 19
+programs under `CPP/7zip` only `7zFM.exe` and `7zG.exe` get identical objects
+out of the files they share. And formats and codecs register themselves from
+static initializers, which a linker never takes out of a static library. So
+the only libraries are the ones that are safe: `C:7zip_common` (all of `C/`),
+`CPP/Common:cpp_common`, `CPP/Windows:cpp_windows` and
+`CPP/Windows/Control:cpp_common_controls`, all compiled with no `Z7_` defines.
+`7zcl.exe`, `LZMAc.exe` and `LZMA.dll` set none either and link them; they are
+also what another project would link.
+
+Things to know:
+
+- The Windows version comes from gn-legacy's `winver` argument, which sets
+  both `_WIN32_WINNT` and `Z7_WIN32_WINNT_MIN`. For NT 4.0: `winver = "NT4"`.
+  Without it gn-legacy targets XP on x86 and Windows 7 on x64, not this
+  fork's defaults in `C/Precomp.h`.
+- The file lists follow the nmake makefiles, which is how the official
+  Windows builds are made, not the `makefile.gcc` files. The one visible
+  difference: upstream's `makefile.gcc` links `CrcReg.cpp` into `7z.exe`, so
+  the make build's `7z i` lists CRC32 twice.
+- The standalone File Manager in `Bundles/Fm` is `7zFM_standalone.exe` here.
+  Upstream names it `7zFM.exe` like the other one.
+- `7zFM.exe`, `7zFM_standalone.exe` and `7-zip.dll` are compiled without link
+  time optimization when the compiler is GCC, because GCC's cannot link them.
+- With `use_llvm = true` gn-legacy also turns on `.pdb` files. They are named
+  after the whole file name (`7z.exe.pdb`, `7z.dll.pdb`, `7z.sfx.pdb`). A
+  gn-legacy from before that change names them `7z.pdb` and stops with
+  "Duplicate output file"; update it, or set `use_pdbs = false`.
+- No assembly: gn-legacy has no assembler tool, so the C versions of the CRC,
+  AES, SHA and LZMA code are used. `Asm/BUILD.gn` is a placeholder.
 
 ### With MinGW, one directory by hand
 
@@ -325,7 +398,8 @@ calling a newer API directly and looking it up at run time or doing without:
 - `CPP/7zip/UI/Explorer/RegistryContextMenu.cpp`, `C/Util/7zipUninstall`
 
 To build for a different minimum, override it on the command line
-(`-DZ7_WIN32_WINNT_MIN=0x0500`) rather than editing the file.
+(`-DZ7_WIN32_WINNT_MIN=0x0500`) rather than editing the file. The GN build always
+does, from gn-legacy's `winver` argument.
 
 ### Where things stand for NT 4.0
 

@@ -1,0 +1,168 @@
+# Copyright (c) 2026 Alex313031
+
+import("../../../../7zip.gni")
+
+# 7za.dll: a small 7z.dll for programs that only need 7z archives. Reads and
+# writes them, with the codecs 7-Zip itself uses for 7z.
+sevenzip_binary("7za_dll") {
+  target_type = "shared_library"
+  output_name = "7za"
+  def = "../../Archive/Archive2.def"
+
+  defines = [
+    "Z7_DEFLATE_EXTRACT_ONLY",
+    "Z7_BZIP2_EXTRACT_ONLY",
+  ]
+
+  sources = [ "resource.rc" ]
+
+  common = [
+    "CRC",
+    "CrcReg",
+    "IntToString",
+    "LzFindPrepare",
+    "NewHandler",
+    "MyString",
+    "Sha256Reg",
+    "StringConvert",
+    "StringToInt",
+    "MyVector",
+    "Wildcard",
+    "Sha256Prepare",
+  ]
+
+  win = [
+    "FileDir",
+    "FileFind",
+    "FileIO",
+    "FileName",
+    "PropVariant",
+    "Synchronization",
+    "System",
+    "TimeUtils",
+  ]
+
+  sevenzip_common = [
+    "CreateCoder",
+    "CWrappers",
+    "InBuffer",
+    "InOutTempBuffer",
+    "FilterCoder",
+    "LimitedStreams",
+    "MethodId",
+    "MethodProps",
+    "OutBuffer",
+    "ProgressUtils",
+    "PropId",
+    "StreamBinder",
+    "StreamObjects",
+    "StreamUtils",
+    "UniqBlocks",
+    "VirtThread",
+  ]
+
+  ar_common = [
+    "CoderMixer2",
+    "HandlerOut",
+    "InStreamWithCRC",
+    "ItemNameUtils",
+    "OutStreamWithCRC",
+    "ParseProperties",
+  ]
+
+  ar = [
+    "ArchiveExports",
+    "DllExports2",
+  ]
+
+  ar_7z = [
+    "7zCompressionMode",
+    "7zDecode",
+    "7zEncode",
+    "7zExtract",
+    "7zFolderInStream",
+    "7zHandler",
+    "7zHandlerOut",
+    "7zHeader",
+    "7zIn",
+    "7zOut",
+    "7zProperties",
+    "7zSpecStream",
+    "7zUpdate",
+    "7zRegister",
+  ]
+
+  compress = [
+    "CodecExports",
+    "Bcj2Coder",
+    "Bcj2Register",
+    "BcjCoder",
+    "BcjRegister",
+    "BitlDecoder",
+    "BranchMisc",
+    "BranchRegister",
+    "ByteSwap",
+    "BZip2Crc",
+    "BZip2Decoder",
+    "BZip2Register",
+    "CopyCoder",
+    "CopyRegister",
+    "DeflateDecoder",
+    "DeflateRegister",
+    "DeltaFilter",
+    "Lzma2Decoder",
+    "Lzma2Encoder",
+    "Lzma2Register",
+    "LzmaDecoder",
+    "LzmaEncoder",
+    "LzmaRegister",
+    "LzOutWindow",
+    "PpmdDecoder",
+    "PpmdEncoder",
+    "PpmdRegister",
+  ]
+
+  crypto = [
+    "7zAes",
+    "7zAesRegister",
+    "MyAes",
+    "MyAesReg",
+    "RandGen",
+  ]
+
+  c = [
+    "7zStream",
+    "Alloc",
+    "Bcj2",
+    "Bcj2Enc",
+    "Bra",
+    "Bra86",
+    "BraIA64",
+    "BwtSort",
+    "CpuArch",
+    "Delta",
+    "HuffEnc",
+    "LzFind",
+    "LzFindMt",
+    "Lzma2Dec",
+    "Lzma2DecMt",
+    "Lzma2Enc",
+    "LzmaDec",
+    "LzmaEnc",
+    "MtCoder",
+    "MtDec",
+    "Ppmd7",
+    "Ppmd7Dec",
+    "Ppmd7Enc",
+    "SwapBytes",
+    "Threads",
+    "Aes",
+    "AesOpt",
+    "7zCrc",
+    "7zCrcOpt",
+    "LzFindOpt",
+    "Sha256",
+    "Sha256Opt",
+    "Sort",
+  ]
+}

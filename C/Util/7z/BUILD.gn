@@ -1,0 +1,39 @@
+# Copyright (c) 2026 Alex313031
+
+import("../../../7zip.gni")
+
+# 7zDec.exe: a small 7z extractor written in C. Lists, tests and extracts;
+# LZMA, LZMA2, PPMd and the BCJ filters, no encryption.
+sevenzip_binary("7zdec") {
+  target_type = "executable"
+  output_name = "7zDec"
+  is_console = true
+
+  defines = [
+    "Z7_PPMD_SUPPORT",
+    "Z7_EXTRACT_ONLY",
+  ]
+
+  sources = [ "7zMain.c" ]
+
+  c = [
+    "7zAlloc",
+    "7zBuf",
+    "7zFile",
+    "7zDec",
+    "7zArcIn",
+    "7zStream",
+    "Bcj2",
+    "Bra",
+    "Bra86",
+    "BraIA64",
+    "CpuArch",
+    "Delta",
+    "Lzma2Dec",
+    "LzmaDec",
+    "Ppmd7",
+    "Ppmd7Dec",
+    "7zCrc",
+    "7zCrcOpt",
+  ]
+}

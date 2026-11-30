@@ -1,0 +1,307 @@
+# Copyright (c) 2026 Alex313031
+
+# What the BUILD.gn files of the 7-Zip programs have in common.
+#
+# 7-Zip is not built as a set of libraries with programs on top. Every program
+# compiles its own copy of the shared code under CPP/ and C/, with defines of
+# its own (Z7_EXTERNAL_CODECS, Z7_SFX, Z7_EXTRACT_ONLY, ...) that change what
+# those files turn into. Of the 19 programs under CPP/7zip only 7zFM.exe and
+# 7zG.exe get the same objects out of the files they share. On top of that the
+# archive formats and codecs add themselves to a table from static
+# initializers, so which of them a program has is decided by which object
+# files it is linked from, and a static library would drop them all.
+#
+# So each program lists the files it is made of, like upstream's makefiles do,
+# and the sevenzip_binary() template below compiles them for that program.
+
+import("//build/config/win/target_ver.gni")  # win32_winnt, win64_winnt
+import("//build/toolchain/toolchain.gni")  # use_llvm
+
+# The top of this repository as GN sees it, with a slash at the end.
+# Wherever it has been put: "//src/7zip-legacy/" in a gn-legacy checkout.
+sevenzip_root = get_path_info(".", "abspath")
+
+# The config every 7-Zip target is compiled with, see //BUILD.gn here.
+sevenzip_config = get_label_info(":7zip_config", "label_no_toolchain")
+
+# For a program that link time optimization cannot build, see no_lto below.
+sevenzip_no_lto_config = get_label_info(":7zip_no_lto", "label_no_toolchain")
+
+# The directories shared code comes from. A program names the files it wants
+# from each one in a list called after the first column, without the path and
+# the extension:
+#
+#   common = [ "IntToString", "MyString" ]   # CPP/Common/IntToString.cpp, ...
+#   c = [ "Alloc", "LzmaDec" ]               # C/Alloc.c, ...
+#
+# These are the same groups, in the same order, as the *_OBJS variables in
+# upstream's makefiles (COMMON_OBJS, WIN_OBJS, 7ZIP_COMMON_OBJS, ...), so a
+# list here can be compared with the makefile beside it line by line.
+sevenzip_source_groups = [
+  # [ list name, directory, extension ]
+  [
+    "common",
+    "CPP/Common",
+    "cpp",
+  ],
+  [
+    "win",
+    "CPP/Windows",
+    "cpp",
+  ],
+  [
+    "win_ctrl",
+    "CPP/Windows/Control",
+    "cpp",
+  ],
+  [
+    "sevenzip_common",
+    "CPP/7zip/Common",
+    "cpp",
+  ],
+  [
+    "ui_common",
+    "CPP/7zip/UI/Common",
+    "cpp",
+  ],
+  [
+    "agent",
+    "CPP/7zip/UI/Agent",
+    "cpp",
+  ],
+  [
+    "console",
+    "CPP/7zip/UI/Console",
+    "cpp",
+  ],
+  [
+    "explorer",
+    "CPP/7zip/UI/Explorer",
+    "cpp",
+  ],
+  [
+    "fm",
+    "CPP/7zip/UI/FileManager",
+    "cpp",
+  ],
+  [
+    "gui",
+    "CPP/7zip/UI/GUI",
+    "cpp",
+  ],
+  [
+    "ar_common",
+    "CPP/7zip/Archive/Common",
+    "cpp",
+  ],
+  [
+    "ar",
+    "CPP/7zip/Archive",
+    "cpp",
+  ],
+  [
+    "ar_7z",
+    "CPP/7zip/Archive/7z",
+    "cpp",
+  ],
+  [
+    "ar_cab",
+    "CPP/7zip/Archive/Cab",
+    "cpp",
+  ],
+  [
+    "ar_chm",
+    "CPP/7zip/Archive/Chm",
+    "cpp",
+  ],
+  [
+    "ar_com",
+    "CPP/7zip/Archive/Com",
+    "cpp",
+  ],
+  [
+    "ar_iso",
+    "CPP/7zip/Archive/Iso",
+    "cpp",
+  ],
+  [
+    "ar_nsis",
+    "CPP/7zip/Archive/Nsis",
+    "cpp",
+  ],
+  [
+    "ar_rar",
+    "CPP/7zip/Archive/Rar",
+    "cpp",
+  ],
+  [
+    "ar_tar",
+    "CPP/7zip/Archive/Tar",
+    "cpp",
+  ],
+  [
+    "ar_udf",
+    "CPP/7zip/Archive/Udf",
+    "cpp",
+  ],
+  [
+    "ar_wim",
+    "CPP/7zip/Archive/Wim",
+    "cpp",
+  ],
+  [
+    "ar_zip",
+    "CPP/7zip/Archive/Zip",
+    "cpp",
+  ],
+  [
+    "compress",
+    "CPP/7zip/Compress",
+    "cpp",
+  ],
+  [
+    "crypto",
+    "CPP/7zip/Crypto",
+    "cpp",
+  ],
+  [
+    "c",
+    "C",
+    "c",
+  ],
+]
+
+# One 7-Zip program or DLL.
+#
+#   sevenzip_binary("7z") {
+#     target_type = "executable"    # or "shared_library"
+#     output_name = "7z"
+#     is_console = true             # a console program; a GUI one without it
+#     defines = [ "Z7_EXTERNAL_CODECS" ]
+#     sources = [ "resource.rc" ]   # files in the program's own directory
+#     common = [ "IntToString" ]    # and the lists described above
+#   }
+#
+# Also understood:
+#   output_extension   "sfx" for the self-extractor modules
+#   def                the module definition file of a DLL
+#   libs               import libraries on top of the ones every program gets
+#   no_lto             true to keep this program out of GCC's link time
+#                      optimization
+#   deps, data_deps, public_deps, testonly, visibility
+#
+# This makes two targets. "<name>_objs" compiles everything but the .rc files
+# and "<name>" links it. The split is there because gn-legacy names an object
+# file after the output name of its target, and 7z.exe, 7z.dll and 7z.sfx would
+# otherwise all write obj/.../7z.CRC.o.
+template("sevenzip_binary") {
+  assert(defined(invoker.target_type),
+         "sevenzip_binary() needs a target_type, e.g. \"executable\"")
+  _is_executable = invoker.target_type == "executable"
+  _is_console = defined(invoker.is_console) && invoker.is_console
+  assert(_is_executable || !_is_console, "is_console is for executables")
+
+  _link_target = target_name
+  _objs_target = "${target_name}_objs"
+
+  _sources = []
+  _resources = []
+  if (defined(invoker.sources)) {
+    _resources = filter_include(invoker.sources, [ "*.rc" ])
+    _sources = filter_exclude(invoker.sources, [ "*.rc" ])
+  }
+  foreach(_group, sevenzip_source_groups) {
+    _list = _group[0]
+    if (defined(invoker[_list])) {
+      foreach(_file, invoker[_list]) {
+        _sources +=
+            [ sevenzip_root + _group[1] + "/" + _file + "." + _group[2] ]
+      }
+    }
+  }
+
+  source_set(_objs_target) {
+    forward_variables_from(invoker, [ "testonly" ])
+    visibility = [ ":$_link_target" ]
+    sources = _sources
+    configs += [ sevenzip_config ]
+    defines = []
+    if (defined(invoker.defines)) {
+      defines += invoker.defines
+    }
+
+    # Upstream gives this to console programs, and C/DllSecur.c and
+    # CPP/Windows/Registry.cpp look at it. gn-legacy's console config has it
+    # too, but that one is for executables and these are the objects.
+    if (_is_console) {
+      defines += [ "_CONSOLE" ]
+    }
+
+    # Only GCC's has been seen to fail.
+    if (defined(invoker.no_lto) && invoker.no_lto && !use_llvm) {
+      configs += [ sevenzip_no_lto_config ]
+    }
+  }
+
+  target(invoker.target_type, target_name) {
+    forward_variables_from(invoker,
+                           [
+                             "data_deps",
+                             "output_extension",
+                             "output_name",
+                             "public_deps",
+                             "testonly",
+                             "visibility",
+                           ])
+    sources = _resources
+    deps = [ ":$_objs_target" ]
+    if (defined(invoker.deps)) {
+      deps += invoker.deps
+    }
+
+    # The .rc files are the only thing compiled here; they get the defines
+    # too, since a few of them have #ifdefs.
+    configs += [ sevenzip_config ]
+    defines = []
+    if (defined(invoker.defines)) {
+      defines += invoker.defines
+    }
+
+    if (_is_executable) {
+      # 7-Zip is Unicode, but its entry points are main() and WinMain(), not
+      # the wmain() and wWinMain() that -municode makes the CRT call.
+      configs -= [ "//build/config/win:unicode" ]
+      configs += [ "//build/config/win:unicode_base" ]
+      if (_is_console) {
+        configs -= [ "//build/config/win:windowed_subsystem" ]
+        configs += [ "//build/config/win:console_subsystem" ]
+      }
+    }
+
+    # What upstream links every program with (LIB2 in 7zip_gcc.mak).
+    libs = [
+      "oleaut32",
+      "ole32",
+      "uuid",
+      "advapi32",
+      "user32",
+      "shell32",
+    ]
+    if (defined(invoker.libs)) {
+      libs += invoker.libs
+    }
+
+    # MinGW's linker takes a .def file as one more input file.
+    if (defined(invoker.def)) {
+      inputs = [ invoker.def ]
+      ldflags = [ rebase_path(invoker.def, root_build_dir) ]
+
+      # The .def files name the exports the way MSVC wants them, "CreateObject"
+      # for what the 32 bit compiler calls "CreateObject@12". The linker works
+      # that out by itself and warns about each one unless told this.
+      if (current_cpu == "x86") {
+        ldflags += [ "-Wl,--enable-stdcall-fixup" ]
+      }
+    }
+  }
+}

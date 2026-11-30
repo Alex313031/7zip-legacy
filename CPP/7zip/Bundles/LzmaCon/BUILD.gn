@@ -1,0 +1,79 @@
+# Copyright (c) 2026 Alex313031
+
+import("../../../../7zip.gni")
+
+# lzma.exe: compresses one file to the .lzma format and back, and runs the
+# LZMA benchmark. The C++ one; C/Util/Lzma is the same idea in C.
+sevenzip_binary("lzma") {
+  target_type = "executable"
+  output_name = "lzma"
+  is_console = true
+
+  defines = [ "Z7_NO_LONG_PATH" ]
+
+  sources = [
+    "LzmaAlone.cpp",
+    "resource.rc",
+  ]
+
+  common = [
+    "CommandLineParser",
+    "CRC",
+    "CrcReg",
+    "IntToString",
+    "LzFindPrepare",
+    "MyString",
+    "MyVector",
+    "NewHandler",
+    "StringConvert",
+    "StringToInt",
+    "Wildcard",
+  ]
+
+  win = [
+    "FileIO",
+    "PropVariant",
+    "Registry",
+    "System",
+    "SystemInfo",
+  ]
+
+  sevenzip_common = [
+    "CreateCoder",
+    "CWrappers",
+    "FileStreams",
+    "FilterCoder",
+    "MethodProps",
+    "StreamObjects",
+    "StreamUtils",
+  ]
+
+  ui_common = [ "Bench" ]
+
+  console = [
+    "ConsoleClose",
+    "BenchCon",
+  ]
+
+  compress = [
+    "LzmaDecoder",
+    "LzmaEncoder",
+    "LzmaRegister",
+  ]
+
+  c = [
+    "Alloc",
+    "Bra86",
+    "CpuArch",
+    "LzFind",
+    "LzFindMt",
+    "Lzma86Dec",
+    "Lzma86Enc",
+    "LzmaDec",
+    "LzmaEnc",
+    "Threads",
+    "7zCrc",
+    "7zCrcOpt",
+    "LzFindOpt",
+  ]
+}

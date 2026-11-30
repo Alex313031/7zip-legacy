@@ -1,0 +1,41 @@
+# Copyright (c) 2026 Alex313031
+
+import("../../../../7zip.gni")
+
+# 7zcl.exe: a sample of how a program uses 7z.dll through its COM style
+# interfaces, to list, extract and create archives.
+#
+# Sets no defines of its own, so it is the one C++ program here that links
+# the cpp_common and cpp_windows libraries in place of compiling its own
+# copies of those files.
+executable("7zcl") {
+  output_name = "7zcl"
+  configs -= [
+    "//build/config/win:unicode",
+    "//build/config/win:windowed_subsystem",
+  ]
+  configs += [
+    "//build/config/win:unicode_base",
+    "//build/config/win:console_subsystem",
+    sevenzip_config,
+  ]
+  sources = [
+    "../../Common/FileStreams.cpp",
+    "Client7z.cpp",
+    "resource.rc",
+  ]
+  deps = [
+    "../..:7zip_com",
+    "../../../Common:cpp_common",
+    "../../../Windows:cpp_windows",
+  ]
+  libs = [
+    "oleaut32",
+    "ole32",
+    "uuid",
+    "advapi32",
+    "user32",
+    "shell32",
+  ]
+  data_deps = [ "../../Bundles/Format7zF:7z_dll" ]
+}

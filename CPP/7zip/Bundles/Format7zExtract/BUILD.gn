@@ -1,0 +1,134 @@
+# Copyright (c) 2026 Alex313031
+
+import("../../../../7zip.gni")
+
+# 7zxa.dll: like 7za.dll, but it can only extract.
+sevenzip_binary("7zxa_dll") {
+  target_type = "shared_library"
+  output_name = "7zxa"
+  def = "../../Archive/Archive2.def"
+
+  defines = [ "Z7_EXTRACT_ONLY" ]
+
+  sources = [ "resource.rc" ]
+
+  common = [
+    "CRC",
+    "CrcReg",
+    "IntToString",
+    "MyString",
+    "MyVector",
+    "NewHandler",
+    "Sha256Reg",
+    "StringConvert",
+    "StringToInt",
+    "Wildcard",
+    "Sha256Prepare",
+  ]
+
+  win = [
+    "PropVariant",
+    "Synchronization",
+    "System",
+  ]
+
+  sevenzip_common = [
+    "CreateCoder",
+    "CWrappers",
+    "InBuffer",
+    "FilterCoder",
+    "LimitedStreams",
+    "MethodId",
+    "MethodProps",
+    "OutBuffer",
+    "ProgressUtils",
+    "PropId",
+    "StreamBinder",
+    "StreamObjects",
+    "StreamUtils",
+    "VirtThread",
+  ]
+
+  ar_common = [
+    "CoderMixer2",
+    "HandlerOut",
+    "ItemNameUtils",
+    "OutStreamWithCRC",
+    "ParseProperties",
+  ]
+
+  ar = [
+    "ArchiveExports",
+    "DllExports2",
+  ]
+
+  ar_7z = [
+    "7zCompressionMode",
+    "7zDecode",
+    "7zExtract",
+    "7zHandler",
+    "7zHeader",
+    "7zIn",
+    "7zProperties",
+    "7zRegister",
+  ]
+
+  compress = [
+    "CodecExports",
+    "Bcj2Coder",
+    "Bcj2Register",
+    "BcjCoder",
+    "BcjRegister",
+    "BitlDecoder",
+    "BranchMisc",
+    "BranchRegister",
+    "ByteSwap",
+    "BZip2Crc",
+    "BZip2Decoder",
+    "BZip2Register",
+    "CopyCoder",
+    "CopyRegister",
+    "DeflateDecoder",
+    "DeflateRegister",
+    "DeltaFilter",
+    "Lzma2Decoder",
+    "Lzma2Register",
+    "LzmaDecoder",
+    "LzmaRegister",
+    "LzOutWindow",
+    "PpmdDecoder",
+    "PpmdRegister",
+  ]
+
+  crypto = [
+    "7zAes",
+    "7zAesRegister",
+    "MyAes",
+    "MyAesReg",
+  ]
+
+  c = [
+    "7zStream",
+    "Alloc",
+    "Bcj2",
+    "Bra",
+    "Bra86",
+    "BraIA64",
+    "CpuArch",
+    "Delta",
+    "Lzma2Dec",
+    "Lzma2DecMt",
+    "LzmaDec",
+    "MtDec",
+    "Ppmd7",
+    "Ppmd7Dec",
+    "SwapBytes",
+    "Threads",
+    "Aes",
+    "AesOpt",
+    "7zCrc",
+    "7zCrcOpt",
+    "Sha256",
+    "Sha256Opt",
+  ]
+}

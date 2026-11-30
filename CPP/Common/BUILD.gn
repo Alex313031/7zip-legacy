@@ -1,0 +1,48 @@
+# Copyright (c) 2026 Alex313031
+
+import("../../7zip.gni")
+
+# The general purpose C++ code under everything else: strings, vectors,
+# number and text conversion, the command line parser, wildcards.
+#
+# Compiled with no Z7_ defines. A program that sets none can link this; in
+# this repository that is the sample client, CPP/7zip/UI/Client7z. All the
+# others compile the files they need from here with defines of their own; see
+# 7zip.gni for why.
+#
+# Not in here:
+#   *Reg.cpp        each adds a hash to 7-Zip's table of methods from a static
+#                   initializer. Nothing refers to them, so the linker would
+#                   never take them out of a library; a program that wants a
+#                   hash lists the file itself.
+#   C_FileIO.cpp, MyWindows.cpp
+#                   for systems other than Windows.
+static_library("cpp_common") {
+  configs += [ sevenzip_config ]
+  sources = [
+    "CRC.cpp",
+    "CommandLineParser.cpp",
+    "DynLimBuf.cpp",
+    "IntToString.cpp",
+    "Lang.cpp",
+    "ListFileUtils.cpp",
+    "LzFindPrepare.cpp",
+    "MyMap.cpp",
+    "MyString.cpp",
+    "MyVector.cpp",
+    "MyXml.cpp",
+    "NewHandler.cpp",
+    "Random.cpp",
+    "Sha1Prepare.cpp",
+    "Sha256Prepare.cpp",
+    "Sha512Prepare.cpp",
+    "StdInStream.cpp",
+    "StdOutStream.cpp",
+    "StringConvert.cpp",
+    "StringToInt.cpp",
+    "TextConfig.cpp",
+    "UTFConvert.cpp",
+    "Wildcard.cpp",
+    "XzCrc64Init.cpp",
+  ]
+}

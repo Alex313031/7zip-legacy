@@ -1,0 +1,11 @@
+# Copyright (c) 2026 Alex313031
+
+group("7zip_cpp") {
+  public_deps = [
+    "7zip",  # 7-Zip GUI and shell extensions
+    "Common:cpp_common",  # Cross platform C++ wrapper code
+    "Windows:cpp_windows",  # win32 C++ wrappers
+    "Windows/Control:cpp_common_controls",  # and the ones for windows and
+                                            # controls
+  ]
+}

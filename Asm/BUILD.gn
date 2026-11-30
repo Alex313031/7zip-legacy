@@ -1,0 +1,10 @@
+# Copyright (c) 2026 Alex313031
+
+# Assembly implementations of some of the functions in the C/ dir.
+group("7zip_asm") {
+  public_deps = [
+    "arm:7z_asm_arm", # Windows on ARM
+    "arm64:7z_asm_arm64", # GNU ARM64
+    "x86:7z_asm_x86", # x86 and x64 assembly
+  ]
+}

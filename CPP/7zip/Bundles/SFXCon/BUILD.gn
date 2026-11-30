@@ -1,0 +1,158 @@
+# Copyright (c) 2026 Alex313031
+
+import("../../../../7zip.gni")
+
+# 7zCon.sfx: the console self-extractor module. Put a 7z archive after it
+# in one file and that file is a program that extracts itself.
+sevenzip_binary("7zcon") {
+  target_type = "executable"
+  output_name = "7zCon"
+  output_extension = "sfx"
+  is_console = true
+
+  defines = [
+    "Z7_EXTRACT_ONLY",
+    "Z7_NO_READ_FROM_CODER",
+    "Z7_SFX",
+    "Z7_NO_LONG_PATH",
+    "Z7_NO_LARGE_PAGES",
+  ]
+
+  sources = [
+    "SfxCon.cpp",
+    "resource.rc",
+  ]
+
+  common = [
+    "CommandLineParser",
+    "CRC",
+    "IntToString",
+    "MyString",
+    "MyVector",
+    "NewHandler",
+    "StdInStream",
+    "StdOutStream",
+    "StringConvert",
+    "UTFConvert",
+    "Wildcard",
+    "Sha256Prepare",
+  ]
+
+  win = [
+    "DLL",
+    "ErrorMsg",
+    "FileDir",
+    "FileFind",
+    "FileIO",
+    "FileName",
+    "PropVariant",
+    "PropVariantConv",
+    "Synchronization",
+    "System",
+    "TimeUtils",
+  ]
+
+  sevenzip_common = [
+    "CreateCoder",
+    "CWrappers",
+    "FilePathAutoRename",
+    "FileStreams",
+    "InBuffer",
+    "FilterCoder",
+    "LimitedStreams",
+    "OutBuffer",
+    "ProgressUtils",
+    "PropId",
+    "StreamBinder",
+    "StreamObjects",
+    "StreamUtils",
+    "VirtThread",
+  ]
+
+  ui_common = [
+    "ArchiveExtractCallback",
+    "ArchiveOpenCallback",
+    "DefaultName",
+    "Extract",
+    "ExtractingFilePath",
+    "LoadCodecs",
+    "OpenArchive",
+    "PropIDUtils",
+  ]
+
+  console = [
+    "ConsoleClose",
+    "ExtractCallbackConsole",
+    "List",
+    "MainAr",
+    "OpenCallbackConsole",
+    "PercentPrinter",
+    "UserInputUtils",
+  ]
+
+  ar_common = [
+    "CoderMixer2",
+    "ItemNameUtils",
+    "MultiStream",
+    "OutStreamWithCRC",
+  ]
+
+  ar = [ "SplitHandler" ]
+
+  ar_7z = [
+    "7zDecode",
+    "7zExtract",
+    "7zHandler",
+    "7zIn",
+    "7zRegister",
+  ]
+
+  compress = [
+    "Bcj2Coder",
+    "Bcj2Register",
+    "BcjCoder",
+    "BcjRegister",
+    "BranchMisc",
+    "BranchRegister",
+    "CopyCoder",
+    "CopyRegister",
+    "DeltaFilter",
+    "Lzma2Decoder",
+    "Lzma2Register",
+    "LzmaDecoder",
+    "LzmaRegister",
+    "PpmdDecoder",
+    "PpmdRegister",
+  ]
+
+  crypto = [
+    "7zAes",
+    "7zAesRegister",
+    "MyAes",
+  ]
+
+  c = [
+    "7zStream",
+    "Alloc",
+    "Bcj2",
+    "Bra",
+    "Bra86",
+    "BraIA64",
+    "CpuArch",
+    "Delta",
+    "DllSecur",
+    "Lzma2Dec",
+    "Lzma2DecMt",
+    "LzmaDec",
+    "MtDec",
+    "Ppmd7",
+    "Ppmd7Dec",
+    "Threads",
+    "Aes",
+    "AesOpt",
+    "7zCrc",
+    "7zCrcOpt",
+    "Sha256",
+    "Sha256Opt",
+  ]
+}

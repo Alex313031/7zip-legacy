@@ -1,0 +1,29 @@
+# Copyright (c) 2026 Alex313031
+
+import("../../../7zip.gni")
+
+# LZMA.dll: LZMA compression as a DLL with two functions, LzmaCompress() and
+# LzmaUncompress(). See C/LzmaLib.h.
+#
+# Sets no defines of its own, so it can link the library in C/ in place of
+# compiling its own copies.
+shared_library("lzma_lib") {
+  output_name = "LZMA"
+  configs += [ sevenzip_config ]
+  sources = [
+    # In the library as well, but the two functions are only named in the
+    # .def file, and that does not make the linker take a file out of a
+    # library.
+    "../../LzmaLib.c",
+    "LzmaLibExports.c",
+    "resource.rc",
+  ]
+  deps = [ "../..:7zip_common" ]
+
+  # MinGW's linker takes a .def file as one more input file.
+  inputs = [ "LzmaLib.def" ]
+  ldflags = [ rebase_path("LzmaLib.def", root_build_dir) ]
+  if (current_cpu == "x86") {
+    ldflags += [ "-Wl,--enable-stdcall-fixup" ]
+  }
+}

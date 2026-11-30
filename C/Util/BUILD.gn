@@ -1,0 +1,13 @@
+# Copyright (c) 2026 Alex313031
+
+group("7zip_util") {
+  public_deps = [
+    "7z:7zdec",  # Minimal 7z extractor in C
+    "7zipInstall:7zip_install",  # The 7-Zip installer for distribution
+    "7zipUninstall:7zip_uninstall",  # Uninstaller for the above
+    "Lzma:lzmac",  # LZMA file compressor code
+    "LzmaLib:lzma_lib",  # LZMA.dll library
+    "SfxSetup:sfx_setup",  # SFX self extractor stub, used by many programs to
+                           # make installers.
+  ]
+}

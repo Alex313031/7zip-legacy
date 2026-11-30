@@ -1,0 +1,91 @@
+# Copyright (c) 2026 Alex313031
+
+import("../../../../7zip.gni")
+
+# 7-zip.dll: the shell extension, which puts the 7-Zip menu in Explorer's
+# context menu. Does no archive work itself; it starts 7zG.exe and 7zFM.exe.
+sevenzip_binary("7z_shell") {
+  target_type = "shared_library"
+  output_name = "7-zip"
+  def = "Explorer.def"
+
+  # GCC's link time optimization, which gn-legacy turns on for an official
+  # build, cannot link this one: CZipContextMenu's QueryInterface thunks come
+  # out as "multiple definition". Without LTO it links as it does with
+  # upstream's makefiles.
+  no_lto = true
+
+  defines = [ "Z7_LANG" ]
+
+  libs = [
+    "htmlhelp",
+    "comdlg32",
+    "mpr",
+    "gdi32",
+  ]
+
+  sources = [
+    "ContextMenu.cpp",
+    "DllExportsExplorer.cpp",
+    "MyMessages.cpp",
+    "resource.rc",
+  ]
+
+  common = [
+    "IntToString",
+    "Lang",
+    "MyString",
+    "MyVector",
+    "NewHandler",
+    "Random",
+    "StringConvert",
+    "StringToInt",
+    "UTFConvert",
+    "Wildcard",
+  ]
+
+  win = [
+    "DLL",
+    "ErrorMsg",
+    "FileDir",
+    "FileFind",
+    "FileIO",
+    "FileName",
+    "MemoryLock",
+    "Menu",
+    "ProcessUtils",
+    "Registry",
+    "ResourceString",
+    "Shell",
+    "Synchronization",
+    "TimeUtils",
+    "Window",
+  ]
+
+  win_ctrl = [
+    "Dialog",
+    "ListView",
+  ]
+
+  ui_common = [
+    "ArchiveName",
+    "CompressCall",
+    "ExtractingFilePath",
+    "ZipRegistry",
+  ]
+
+  fm = [
+    "FormatUtils",
+    "HelpUtils",
+    "LangUtils",
+    "ProgramLocation",
+    "PropertyName",
+    "RegistryUtils",
+  ]
+
+  c = [
+    "CpuArch",
+    "Threads",
+    "Sort",
+  ]
+}

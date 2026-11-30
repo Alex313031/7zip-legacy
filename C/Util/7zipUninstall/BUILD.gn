@@ -1,0 +1,20 @@
+# Copyright (c) 2026 Alex313031
+
+import("../../../7zip.gni")
+
+# 7zipUninstall.exe: removes what 7zipInstall.exe installed. Installed as
+# Uninstall.exe.
+sevenzip_binary("7zip_uninstall") {
+  target_type = "executable"
+  output_name = "7zipUninstall"
+
+  # Upstream sets this for the uninstaller of the 64 bit release.
+  if (current_cpu != "x86") {
+    defines = [ "Z7_64BIT_INSTALLER" ]
+  }
+
+  sources = [
+    "7zipUninstall.c",
+    "resource.rc",
+  ]
+}

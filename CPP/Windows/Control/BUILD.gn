@@ -1,0 +1,26 @@
+# Copyright (c) 2026 Alex313031
+
+import("../../../7zip.gni")
+
+# C++ wrappers around windows, dialogs and the common controls. The headers
+# beside these hold most of it; these are the parts that are not inline.
+#
+# A library of its own, and one that depends on cpp_windows, not the other
+# way round: this code is built on Window.cpp and the rest of ../, and a
+# console program that links cpp_windows should not get comctl32.dll with it.
+static_library("cpp_common_controls") {
+  configs += [ sevenzip_config ]
+  public_deps = [ "..:cpp_windows" ]
+  libs = [
+    "comctl32",
+    "gdi32",
+  ]
+  sources = [
+    "ComboBox.cpp",
+    "Dialog.cpp",
+    "ImageList.cpp",
+    "ListView.cpp",
+    "PropertyPage.cpp",
+    "Window2.cpp",
+  ]
+}

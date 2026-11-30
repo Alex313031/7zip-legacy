@@ -1,0 +1,40 @@
+# Copyright (c) 2026 Alex313031
+
+import("../../../7zip.gni")
+
+# 7zS2.sfx: a small self-extractor module for installers, written in C.
+# Extracts the 7z archive that follows it to a temporary folder and runs the
+# setup program found there. CPP/7zip/Bundles/SFXSetup is the larger one.
+sevenzip_binary("sfx_setup") {
+  target_type = "executable"
+  output_name = "7zS2"
+  output_extension = "sfx"
+
+  defines = [ "Z7_EXTRACT_ONLY" ]
+
+  sources = [
+    "SfxSetup.c",
+    "resource.rc",
+  ]
+
+  c = [
+    "7zAlloc",
+    "7zArcIn",
+    "7zBuf",
+    "7zBuf2",
+    "7zFile",
+    "7zDec",
+    "7zStream",
+    "Bcj2",
+    "Bra",
+    "Bra86",
+    "BraIA64",
+    "CpuArch",
+    "Delta",
+    "DllSecur",
+    "Lzma2Dec",
+    "LzmaDec",
+    "7zCrc",
+    "7zCrcOpt",
+  ]
+}

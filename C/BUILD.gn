@@ -1,0 +1,86 @@
+# Copyright (c) 2026 Alex313031
+
+import("../7zip.gni")
+
+# 7-Zip C sources
+group("7zip_c") {
+  public_deps = [
+    ":7zip_common",  # Common algorithms
+    "Util:7zip_util",  # 7-Zip utilities, lzma, sfx, etc.
+  ]
+}
+
+# Every .c file in this directory as one library: LZMA, LZMA2, XZ, PPMd, the
+# 7z reader, the hashes, AES. This is the LZMA SDK's C code, compiled with no
+# Z7_ defines, so in the form another project would link it.
+#
+# Of 7-Zip's own programs only the two under Util that set no defines either
+# link it (Lzma and LzmaLib). All the others compile the files they need from
+# here with defines of their own; see 7zip.gni for why.
+static_library("7zip_common") {
+  configs += [ sevenzip_config ]
+  sources = [
+    "7zAlloc.c",
+    "7zArcIn.c",
+    "7zBuf.c",
+    "7zBuf2.c",
+    "7zCrc.c",
+    "7zCrcOpt.c",
+    "7zDec.c",
+    "7zFile.c",
+    "7zStream.c",
+    "Aes.c",
+    "AesOpt.c",
+    "Alloc.c",
+    "Bcj2.c",
+    "Bcj2Enc.c",
+    "Blake2s.c",
+    "Bra.c",
+    "Bra86.c",
+    "BraIA64.c",
+    "BwtSort.c",
+    "CpuArch.c",
+    "Delta.c",
+    "DllSecur.c",
+    "HuffEnc.c",
+    "LzFind.c",
+    "LzFindMt.c",
+    "LzFindOpt.c",
+    "Lzma2Dec.c",
+    "Lzma2DecMt.c",
+    "Lzma2Enc.c",
+    "Lzma86Dec.c",
+    "Lzma86Enc.c",
+    "LzmaDec.c",
+    "LzmaEnc.c",
+    "LzmaLib.c",
+    "Md5.c",
+    "MtCoder.c",
+    "MtDec.c",
+    "Ppmd7.c",
+    "Ppmd7Dec.c",
+    "Ppmd7Enc.c",
+    "Ppmd7aDec.c",
+    "Ppmd8.c",
+    "Ppmd8Dec.c",
+    "Ppmd8Enc.c",
+    "Sha1.c",
+    "Sha1Opt.c",
+    "Sha256.c",
+    "Sha256Opt.c",
+    "Sha3.c",
+    "Sha512.c",
+    "Sha512Opt.c",
+    "Sort.c",
+    "SwapBytes.c",
+    "Threads.c",
+    "Xxh64.c",
+    "Xz.c",
+    "XzCrc64.c",
+    "XzCrc64Opt.c",
+    "XzDec.c",
+    "XzEnc.c",
+    "XzIn.c",
+    "ZstdDec.c",
+  ]
+}

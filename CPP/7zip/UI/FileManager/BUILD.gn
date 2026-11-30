@@ -1,0 +1,218 @@
+# Copyright (c) 2026 Alex313031
+
+import("../../../../7zip.gni")
+
+# 7zFM.exe: the 7-Zip File Manager. Loads formats and codecs from 7z.dll.
+sevenzip_binary("7zfm") {
+  target_type = "executable"
+  output_name = "7zFM"
+
+  # GCC's link time optimization, which gn-legacy turns on for an official
+  # build, cannot link this one: CZipContextMenu's QueryInterface thunks come
+  # out as "multiple definition". Without LTO it links as it does with
+  # upstream's makefiles.
+  no_lto = true
+
+  defines = [
+    "Z7_EXTERNAL_CODECS",
+    "Z7_LANG",
+    "Z7_DEVICE_FILE",
+  ]
+
+  libs = [
+    "comctl32",
+    "htmlhelp",
+    "comdlg32",
+    "mpr",
+    "gdi32",
+  ]
+
+  data_deps = [ "../../Bundles/Format7zF:7z_dll" ]
+
+  sources = [
+    "AboutDialog.cpp",
+    "AltStreamsFolder.cpp",
+    "App.cpp",
+    "BrowseDialog.cpp",
+    "BrowseDialog2.cpp",
+    "ClassDefs.cpp",
+    "ComboDialog.cpp",
+    "CopyDialog.cpp",
+    "EditDialog.cpp",
+    "EditPage.cpp",
+    "EnumFormatEtc.cpp",
+    "ExtractCallback.cpp",
+    "FM.cpp",
+    "FSDrives.cpp",
+    "FSFolder.cpp",
+    "FSFolderCopy.cpp",
+    "FileFolderPluginOpen.cpp",
+    "FilePlugins.cpp",
+    "FoldersPage.cpp",
+    "FormatUtils.cpp",
+    "HelpUtils.cpp",
+    "LangPage.cpp",
+    "LangUtils.cpp",
+    "LinkDialog.cpp",
+    "ListViewDialog.cpp",
+    "MemDialog.cpp",
+    "MenuPage.cpp",
+    "MessagesDialog.cpp",
+    "MyLoadMenu.cpp",
+    "NetFolder.cpp",
+    "OpenCallback.cpp",
+    "OptionsDialog.cpp",
+    "OverwriteDialog.cpp",
+    "Panel.cpp",
+    "PanelCopy.cpp",
+    "PanelCrc.cpp",
+    "PanelDrag.cpp",
+    "PanelFolderChange.cpp",
+    "PanelItemOpen.cpp",
+    "PanelItems.cpp",
+    "PanelKey.cpp",
+    "PanelListNotify.cpp",
+    "PanelMenu.cpp",
+    "PanelOperations.cpp",
+    "PanelSelect.cpp",
+    "PanelSort.cpp",
+    "PanelSplitFile.cpp",
+    "PasswordDialog.cpp",
+    "ProgramLocation.cpp",
+    "ProgressDialog2.cpp",
+    "PropertyName.cpp",
+    "RegistryAssociations.cpp",
+    "RegistryUtils.cpp",
+    "RootFolder.cpp",
+    "SettingsPage.cpp",
+    "SplitDialog.cpp",
+    "SplitUtils.cpp",
+    "StringUtils.cpp",
+    "SysIconUtils.cpp",
+    "SystemPage.cpp",
+    "TextPairs.cpp",
+    "UpdateCallback100.cpp",
+    "VerCtrl.cpp",
+    "ViewSettings.cpp",
+    "resource.rc",
+  ]
+
+  common = [
+    "DynLimBuf",
+    "IntToString",
+    "Lang",
+    "MyString",
+    "MyVector",
+    "NewHandler",
+    "Random",
+    "StringConvert",
+    "StringToInt",
+    "UTFConvert",
+    "Wildcard",
+  ]
+
+  win = [
+    "FileSystem",
+    "Net",
+    "SecurityUtils",
+    "Clipboard",
+    "CommonDialog",
+    "DLL",
+    "ErrorMsg",
+    "FileDir",
+    "FileFind",
+    "FileIO",
+    "FileLink",
+    "FileName",
+    "MemoryGlobal",
+    "MemoryLock",
+    "Menu",
+    "ProcessUtils",
+    "PropVariant",
+    "PropVariantConv",
+    "Registry",
+    "ResourceString",
+    "Shell",
+    "Synchronization",
+    "System",
+    "TimeUtils",
+    "Window",
+  ]
+
+  win_ctrl = [
+    "ComboBox",
+    "Dialog",
+    "ListView",
+    "PropertyPage",
+    "Window2",
+  ]
+
+  sevenzip_common = [
+    "CreateCoder",
+    "FilePathAutoRename",
+    "FileStreams",
+    "FilterCoder",
+    "LimitedStreams",
+    "MethodProps",
+    "ProgressUtils",
+    "PropId",
+    "StreamObjects",
+    "StreamUtils",
+    "UniqBlocks",
+  ]
+
+  ui_common = [
+    "ArchiveExtractCallback",
+    "ArchiveName",
+    "ArchiveOpenCallback",
+    "CompressCall",
+    "DefaultName",
+    "EnumDirItems",
+    "ExtractingFilePath",
+    "HashCalc",
+    "LoadCodecs",
+    "OpenArchive",
+    "PropIDUtils",
+    "SetProperties",
+    "SortUtils",
+    "UpdateAction",
+    "UpdateCallback",
+    "UpdatePair",
+    "UpdateProduce",
+    "WorkDir",
+    "ZipRegistry",
+  ]
+
+  agent = [
+    "Agent",
+    "AgentOut",
+    "AgentProxy",
+    "ArchiveFolder",
+    "ArchiveFolderOpen",
+    "ArchiveFolderOut",
+    "UpdateCallbackAgent",
+  ]
+
+  explorer = [
+    "ContextMenu",
+    "MyMessages",
+    "RegistryContextMenu",
+  ]
+
+  gui = [
+    "HashGUI",
+    "UpdateCallbackGUI2",
+  ]
+
+  ar_common = [ "ItemNameUtils" ]
+
+  compress = [ "CopyCoder" ]
+
+  c = [
+    "DllSecur",
+    "Alloc",
+    "CpuArch",
+    "Threads",
+    "Sort",
+  ]
+}

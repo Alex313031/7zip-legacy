@@ -1,0 +1,80 @@
+# Copyright (c) 2026 Alex313031
+
+# Builds all of 7zip
+group("7zip_all") {
+  public_deps = [
+    "C:7zip_c",  # C sources for algorithms and minimal extractor
+    "CPP:7zip_cpp",  # 7zip common files and GUI
+
+    # "Asm:7zip_asm", # 7zip ASM implementations of algorithms
+  ]
+}
+
+import("//build/config/win/target_ver.gni")  # win32_winnt, win64_winnt
+import("//build/toolchain/toolchain.gni")  # use_llvm
+
+# What every 7-Zip target is compiled with, on top of gn-legacy's own flags.
+# The sevenzip_binary() template in 7zip.gni adds it; a target written out by
+# hand has to add it itself.
+config("7zip_config") {
+  # The oldest Windows the code may assume. C/Precomp.h has a default of its
+  # own, but gn-legacy puts _WIN32_WINNT on the command line from its "winver"
+  # argument, and the two have to agree: the headers show the APIs of
+  # _WIN32_WINNT, and 7-Zip looks at Z7_WIN32_WINNT_MIN to decide whether it
+  # may call a newer one directly or has to look it up when it runs.
+  # So: winver = "NT4" in args.gn for a build that runs on NT 4.0.
+  if (current_cpu == "x86") {
+    defines = [ "Z7_WIN32_WINNT_MIN=$win32_winnt" ]
+  } else {
+    defines = [ "Z7_WIN32_WINNT_MIN=$win64_winnt" ]
+  }
+
+  cflags = []
+  if (!use_llvm) {
+    # The warnings upstream builds with, from CPP/7zip/warn_gcc.mak. gn-legacy
+    # has -Wall already, and -Werror in a build with dcheck_enabled.
+    cflags += [
+      "-Wextra",
+      "-Waddress",
+      "-Waddress-of-packed-member",
+      "-Waggressive-loop-optimizations",
+      "-Wattributes",
+      "-Wbool-compare",
+      "-Wbool-operation",
+      "-Wcast-align",
+      "-Wcast-align=strict",
+      "-Wcomment",
+      "-Wconversion",
+      "-Wdangling-else",
+      "-Wdiv-by-zero",
+      "-Wduplicated-branches",
+      "-Wduplicated-cond",
+      "-Wformat-contains-nul",
+      "-Wimplicit-fallthrough=5",
+      "-Winit-self",
+      "-Wint-in-bool-context",
+      "-Wint-to-pointer-cast",
+      "-Wmaybe-uninitialized",
+      "-Wmisleading-indentation",
+      "-Wmissing-attributes",
+      "-Wunused",
+      "-Wunused-macros",
+
+      # GCC 16 reports these in CPP/Common/ProgressUtils.h and MyCom.h, reached
+      # from Archive/HandlerCont.cpp and Archive/7z, and they are not real. Off
+      # altogether, not just "not an error": they come to some fifty a build.
+      "-Wno-array-bounds",
+
+      # At -O3, which is an official build, GCC reports one in
+      # CPP/Common/MyVector.h for x64. Left on, but not as an error.
+      "-Wno-error=maybe-uninitialized",
+    ]
+  }
+}
+
+# Takes a target out of link time optimization, which gn-legacy turns on for
+# an official build. Has to be a config: a target's own cflags come before
+# the ones from its configs, and of -flto and -fno-lto the last one wins.
+config("7zip_no_lto") {
+  cflags = [ "-fno-lto" ]
+}

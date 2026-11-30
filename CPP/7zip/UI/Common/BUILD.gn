@@ -1,0 +1,10 @@
+# Copyright (c) 2026 Alex313031
+
+# No target here.
+#
+# This directory is what every 7-Zip user interface shares: opening archives,
+# extracting, updating, hashing, the benchmark, loading 7z.dll. Most of its
+# files come out differently depending on the defines of the program they are
+# compiled for (OpenArchive.cpp in five ways), so there is no one library to
+# make of it. Each program names the files it takes from here in its
+# "ui_common" list; see 7zip.gni.
