@@ -10,6 +10,9 @@ import("../../../7zip.gni")
 shared_library("lzma_lib") {
   output_name = "LZMA"
   configs += [ sevenzip_config ]
+
+  # What uses the DLL includes C/LzmaLib.h.
+  public_configs = [ "../..:7zip_common_public_config" ]
   sources = [
     # In the library as well, but the two functions are only named in the
     # .def file, and that does not make the linker take a file out of a

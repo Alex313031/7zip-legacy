@@ -1,5 +1,7 @@
 # Copyright (c) 2026 Alex313031
 
+# 7-Zip C++ sources: 7-Zip itself, and the two layers of general purpose code
+# it is written on.
 group("7zip_cpp") {
   public_deps = [
     "7zip",  # 7-Zip GUI and shell extensions

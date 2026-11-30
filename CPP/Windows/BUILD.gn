@@ -2,6 +2,12 @@
 
 import("../../7zip.gni")
 
+# For what links the library: its headers are found as "FileDir.h", without a
+# path to this directory.
+config("cpp_windows_public_config") {
+  include_dirs = [ "." ]
+}
+
 # C++ wrappers around the Win32 API: files and directories, the registry,
 # DLLs, threads and locks, PROPVARIANT, the shell. The ones for windows,
 # dialogs and the common controls are a library of their own, in Control.
@@ -10,6 +16,7 @@ import("../../7zip.gni")
 # who can link it.
 static_library("cpp_windows") {
   configs += [ sevenzip_config ]
+  public_configs = [ ":cpp_windows_public_config" ]
   sources = [
     "COM.cpp",
     "Clipboard.cpp",

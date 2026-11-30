@@ -194,6 +194,10 @@ sevenzip_source_groups = [
 # and "<name>" links it. The split is there because gn-legacy names an object
 # file after the output name of its target, and 7z.exe, 7z.dll and 7z.sfx would
 # otherwise all write obj/.../7z.CRC.o.
+#
+# Both get the program's defines from one config, "<name>_private_config".
+# Private, because the defines are what makes this program's copy of the
+# shared code its own; nothing that depends on the program may inherit them.
 template("sevenzip_binary") {
   assert(defined(invoker.target_type),
          "sevenzip_binary() needs a target_type, e.g. \"executable\"")
@@ -203,6 +207,7 @@ template("sevenzip_binary") {
 
   _link_target = target_name
   _objs_target = "${target_name}_objs"
+  _private_config = "${target_name}_private_config"
 
   _sources = []
   _resources = []
@@ -220,21 +225,31 @@ template("sevenzip_binary") {
     }
   }
 
-  source_set(_objs_target) {
-    forward_variables_from(invoker, [ "testonly" ])
-    visibility = [ ":$_link_target" ]
-    sources = _sources
-    configs += [ sevenzip_config ]
+  config(_private_config) {
+    visibility = [
+      ":$_link_target",
+      ":$_objs_target",
+    ]
     defines = []
     if (defined(invoker.defines)) {
       defines += invoker.defines
     }
+  }
+
+  source_set(_objs_target) {
+    forward_variables_from(invoker, [ "testonly" ])
+    visibility = [ ":$_link_target" ]
+    sources = _sources
+    configs += [
+      sevenzip_config,
+      ":$_private_config",
+    ]
 
     # Upstream gives this to console programs, and C/DllSecur.c and
     # CPP/Windows/Registry.cpp look at it. gn-legacy's console config has it
     # too, but that one is for executables and these are the objects.
     if (_is_console) {
-      defines += [ "_CONSOLE" ]
+      defines = [ "_CONSOLE" ]
     }
 
     # Only GCC's has been seen to fail.
@@ -261,11 +276,10 @@ template("sevenzip_binary") {
 
     # The .rc files are the only thing compiled here; they get the defines
     # too, since a few of them have #ifdefs.
-    configs += [ sevenzip_config ]
-    defines = []
-    if (defined(invoker.defines)) {
-      defines += invoker.defines
-    }
+    configs += [
+      sevenzip_config,
+      ":$_private_config",
+    ]
 
     if (_is_executable) {
       # 7-Zip is Unicode, but its entry points are main() and WinMain(), not

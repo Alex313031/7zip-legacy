@@ -2,6 +2,12 @@
 
 import("../../../7zip.gni")
 
+# For what links the library: its headers are found as "Dialog.h", without a
+# path to this directory.
+config("cpp_common_controls_public_config") {
+  include_dirs = [ "." ]
+}
+
 # C++ wrappers around windows, dialogs and the common controls. The headers
 # beside these hold most of it; these are the parts that are not inline.
 #
@@ -10,6 +16,7 @@ import("../../../7zip.gni")
 # console program that links cpp_windows should not get comctl32.dll with it.
 static_library("cpp_common_controls") {
   configs += [ sevenzip_config ]
+  public_configs = [ ":cpp_common_controls_public_config" ]
   public_deps = [ "..:cpp_windows" ]
   libs = [
     "comctl32",

@@ -1,19 +1,21 @@
 # Copyright (c) 2026 Alex313031
 
+# Programs and DLLs with the formats and codecs linked in. Each one is a
+# choice of how much of 7-Zip to put in one file.
 group("7zip_bundles") {
   public_deps = [
-    "Alone:7za",
-    "Alone2:7zz",
-    "Alone7z:7zr",
-    "Fm:7zfm_standalone",
-    "Format7z:7za_dll",
-    "Format7zExtract:7zxa_dll",
-    "Format7zExtractR:7zxr_dll",
-    "Format7zF:7z_dll",
-    "Format7zR:7zra_dll",
-    "LzmaCon:lzma",
-    "SFXCon:7zcon",
-    "SFXSetup:7zs_sfx",
-    "SFXWin:7z_sfx",
+    "Alone:7za",  # 7za.exe, standalone console program, common formats
+    "Alone2:7zz",  # 7zz.exe, standalone console program, all formats
+    "Alone7z:7zr",  # 7zr.exe, standalone console program, 7z only
+    "Fm:7zfm_standalone",  # 7zFM_standalone.exe, File Manager, all formats
+    "Format7z:7za_dll",  # 7za.dll, 7z only
+    "Format7zExtract:7zxa_dll",  # 7zxa.dll, 7z only, extraction only
+    "Format7zExtractR:7zxr_dll",  # 7zxr.dll, like 7zxa.dll, reduced
+    "Format7zF:7z_dll",  # 7z.dll, all formats, the one 7-Zip ships
+    "Format7zR:7zra_dll",  # 7zra.dll, 7z only, reduced: no encryption
+    "LzmaCon:lzma",  # lzma.exe, .lzma file compressor and benchmark
+    "SFXCon:7zcon",  # 7zCon.sfx, console self-extractor module
+    "SFXSetup:7zs_sfx",  # 7zS.sfx, self-extractor module for installers
+    "SFXWin:7z_sfx",  # 7z.sfx, self-extractor module with a window
   ]
 }

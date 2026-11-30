@@ -2,12 +2,19 @@
 
 import("../7zip.gni")
 
-# 7-Zip C sources
+# 7-Zip C sources: the library below, and the programs written in C.
 group("7zip_c") {
   public_deps = [
     ":7zip_common",  # Common algorithms
     "Util:7zip_util",  # 7-Zip utilities, lzma, sfx, etc.
   ]
+}
+
+# For what links the library: its headers are found as "LzmaLib.h", without a
+# path to this directory. 7-Zip's own code does not need it, it names every
+# header by its relative path.
+config("7zip_common_public_config") {
+  include_dirs = [ "." ]
 }
 
 # Every .c file in this directory as one library: LZMA, LZMA2, XZ, PPMd, the
@@ -19,6 +26,7 @@ group("7zip_c") {
 # here with defines of their own; see 7zip.gni for why.
 static_library("7zip_common") {
   configs += [ sevenzip_config ]
+  public_configs = [ ":7zip_common_public_config" ]
   sources = [
     "7zAlloc.c",
     "7zArcIn.c",

@@ -1,5 +1,7 @@
 # Copyright (c) 2026 Alex313031
 
+# 7-Zip itself: every program and DLL of a release, and the headers of the
+# interfaces between them.
 group("7zip") {
   public_deps = [
     ":7zip_com",  # COM style interfaces everything in this dir communicates
@@ -13,6 +15,12 @@ group("7zip") {
   #   Compress   C++ codec classes
   #   Crypto     Cryptography
   #   Common     Streams, buffers and coder plumbing used by all of the above
+}
+
+# For what uses the interfaces: their headers are found as "IStream.h" and
+# "Archive/IArchive.h", without a path to this directory.
+config("7zip_com_public_config") {
+  include_dirs = [ "." ]
 }
 
 # The interfaces a program and 7z.dll talk to each other through: streams,
@@ -30,4 +38,5 @@ source_set("7zip_com") {
     "PropID.h",
     "UI/Common/IFileExtractCallback.h",
   ]
+  public_configs = [ ":7zip_com_public_config" ]
 }

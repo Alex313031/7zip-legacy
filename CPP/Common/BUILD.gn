@@ -2,6 +2,12 @@
 
 import("../../7zip.gni")
 
+# For what links the library: its headers are found as "MyString.h", without
+# a path to this directory.
+config("cpp_common_public_config") {
+  include_dirs = [ "." ]
+}
+
 # The general purpose C++ code under everything else: strings, vectors,
 # number and text conversion, the command line parser, wildcards.
 #
@@ -19,6 +25,7 @@ import("../../7zip.gni")
 #                   for systems other than Windows.
 static_library("cpp_common") {
   configs += [ sevenzip_config ]
+  public_configs = [ ":cpp_common_public_config" ]
   sources = [
     "CRC.cpp",
     "CommandLineParser.cpp",

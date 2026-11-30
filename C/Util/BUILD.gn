@@ -1,5 +1,8 @@
 # Copyright (c) 2026 Alex313031
 
+# The programs written in C. Small, and with no C++ runtime: the installer
+# and what goes with it, the SFX module for installers, and the samples of
+# the LZMA SDK.
 group("7zip_util") {
   public_deps = [
     "7z:7zdec",  # Minimal 7z extractor in C

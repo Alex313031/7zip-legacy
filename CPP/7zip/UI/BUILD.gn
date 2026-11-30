@@ -1,13 +1,16 @@
 # Copyright (c) 2026 Alex313031
 
+# The programs a user runs. All but the shell extension load the formats and
+# codecs from 7z.dll, which is Bundles/Format7zF.
 group("7zip_ui") {
   public_deps = [
-    "Client7z:7zcl",
-    "Console:7z",
-    "Explorer:7z_shell",
-    "Far:7z_far",
-    "FileManager:7zfm",
-    "GUI:7zg",
+    "Client7z:7zcl",  # 7zcl.exe, sample client of 7z.dll
+    "Console:7z",  # 7z.exe, the command line program
+    "Explorer:7z_shell",  # 7-zip.dll, the Explorer context menu
+    "Far:7z_far",  # 7-ZipFar.dll, plugin for the FAR Manager
+    "FileManager:7zfm",  # 7zFM.exe, the File Manager
+    "GUI:7zg",  # 7zG.exe, the dialogs and progress windows for the
+                # shell extension and the File Manager
   ]
   # Not targets, because no two programs compile them the same way. Each
   # program lists the files it takes from these; see 7zip.gni.
