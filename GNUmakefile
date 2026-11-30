@@ -53,20 +53,35 @@ else
   $(error ARCH must be x86 or x64, not "$(ARCH)")
 endif
 
-# The toolchain prefix. On Windows the compiler is plain "gcc"; anywhere else
-# this is a cross build and the tools carry the target's name. Give a path as
-# well if they are not on PATH:
+# The toolchain prefix. A cross build needs one, since the tools carry the
+# target's name. On Windows it depends on who built the toolchain: MSYS2 and
+# most others have plain "gcc" and "windres", some have only
+# "i686-w64-mingw32-windres", and some have both. So each tool is looked for
+# under its full name first, which also cannot be mistaken for a compiler for
+# the other architecture, and under its plain name if that is not there.
+# Give the prefix, with a path if the tools are not on PATH, to settle it:
 #   make CROSS_COMPILE=/opt/mingw/i686/bin/i686-w64-mingw32-
-ifeq ($(OS),Windows_NT)
-  CROSS_COMPILE ?=
+#   make CROSS_COMPILE=            (plain names)
+ifeq ($(origin CROSS_COMPILE),undefined)
+  ifeq ($(OS),Windows_NT)
+    tool = $(if $(shell command -v $(TRIPLE)-$(1) 2>/dev/null),$(TRIPLE)-$(1),$(1))
+  else
+    tool = $(TRIPLE)-$(1)
+  endif
 else
-  CROSS_COMPILE ?= $(TRIPLE)-
+  tool = $(CROSS_COMPILE)$(1)
 endif
 
 # Not CC and CXX: make gives those values of its own, which ?= would keep.
-MINGW_CC  ?= $(CROSS_COMPILE)gcc
-MINGW_CXX ?= $(CROSS_COMPILE)g++
-MINGW_RC  ?= $(CROSS_COMPILE)windres
+ifeq ($(origin MINGW_CC),undefined)
+  MINGW_CC := $(call tool,gcc)
+endif
+ifeq ($(origin MINGW_CXX),undefined)
+  MINGW_CXX := $(call tool,g++)
+endif
+ifeq ($(origin MINGW_RC),undefined)
+  MINGW_RC := $(call tool,windres)
+endif
 
 # ---------------------------------------------------------------------------
 # Paths
@@ -190,7 +205,8 @@ help:
 	@echo
 	@echo "Options (make NAME=value):"
 	@echo "  ARCH=x86|x64       target, now: $(ARCH)"
-	@echo "  CROSS_COMPILE=     toolchain prefix, now: $(CROSS_COMPILE)"
+	@echo "  CROSS_COMPILE=     toolchain prefix; the tools are now:"
+	@echo "                       $(MINGW_CC), $(MINGW_CXX), $(MINGW_RC)"
 	@echo "  OUT=               output directory, now: $(OUT)"
 	@echo "  DEBUG=1            debug build"
 	@echo "  ASM=1              use the assembly code (needs asmc or uasm)"
