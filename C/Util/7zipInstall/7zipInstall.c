@@ -1402,7 +1402,7 @@ if (res == SZ_OK)
     {
       ShowWindow(g_Progress_HWND, SW_SHOW);
       ShowWindow(g_InfoLine_HWND, SW_SHOW);
-      SendMessage(g_Progress_HWND, PBM_SETRANGE32, 0, db.NumFiles);
+      SendMessage(g_Progress_HWND, PBM_SETRANGE32, 0, (LPARAM)db.NumFiles);
     }
     
     for (i = 0; i < db.NumFiles; i++)
