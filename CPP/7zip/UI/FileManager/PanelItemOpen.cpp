@@ -63,11 +63,31 @@ extern bool g_IsNT;
 
 #ifndef UNDER_CE
 
+// The ToolHelp functions are in kernel32.dll of Windows 95 and of Windows 2000
+// and later, but not of Windows NT 4.0. They are looked up when they are
+// needed, so that the program still starts there, and when they are missing
+// the list of processes is taken from ntdll.dll, see GetSnapshot_Nt().
+
+typedef HANDLE (WINAPI *Func_CreateToolhelp32Snapshot)(DWORD flags, DWORD processId);
+typedef BOOL (WINAPI *Func_Process32)(HANDLE snapshot, PROCESSENTRY32 *pe);
+
+#ifdef UNICODE
+  #define MY_PROCESS32_FIRST_NAME "Process32FirstW"
+  #define MY_PROCESS32_NEXT_NAME  "Process32NextW"
+#else
+  #define MY_PROCESS32_FIRST_NAME "Process32First"
+  #define MY_PROCESS32_NEXT_NAME  "Process32Next"
+#endif
+
+Z7_DIAGNOSTIC_IGNORE_CAST_FUNCTION
+
 class CProcessSnapshot
 {
   HANDLE _handle;
+  Func_Process32 _first;
+  Func_Process32 _next;
 public:
-  CProcessSnapshot(): _handle(INVALID_HANDLE_VALUE) {}
+  CProcessSnapshot(): _handle(INVALID_HANDLE_VALUE), _first(NULL), _next(NULL) {}
   ~CProcessSnapshot() { Close(); }
 
   bool Close()
@@ -82,12 +102,19 @@ public:
 
   bool Create()
   {
-    _handle = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    const HMODULE kernel32 = ::GetModuleHandleA("kernel32.dll");
+    const Func_CreateToolhelp32Snapshot create = Z7_GET_PROC_ADDRESS(
+        Func_CreateToolhelp32Snapshot, kernel32, "CreateToolhelp32Snapshot");
+    _first = Z7_GET_PROC_ADDRESS(Func_Process32, kernel32, MY_PROCESS32_FIRST_NAME);
+    _next  = Z7_GET_PROC_ADDRESS(Func_Process32, kernel32, MY_PROCESS32_NEXT_NAME);
+    if (!create || !_first || !_next)
+      return false;
+    _handle = create(TH32CS_SNAPPROCESS, 0);
     return (_handle != INVALID_HANDLE_VALUE);
   }
 
-  bool GetFirstProcess(PROCESSENTRY32 *pe) { return BOOLToBool(Process32First(_handle, pe)); }
-  bool GetNextProcess(PROCESSENTRY32 *pe) { return BOOLToBool(Process32Next(_handle, pe)); }
+  bool GetFirstProcess(PROCESSENTRY32 *pe) { return BOOLToBool(_first(_handle, pe)); }
+  bool GetNextProcess(PROCESSENTRY32 *pe) { return BOOLToBool(_next(_handle, pe)); }
 };
 
 #endif
@@ -253,13 +280,89 @@ struct CSnapshotProcess
   UString Name;
 };
 
+/* The list of processes the way ToolHelp itself gets it in Windows 2000 and
+   later, and the only way there is in Windows NT 4.0:
+   NtQuerySystemInformation(SystemProcessInformation). It fills the buffer
+   with one record of variable size for each process. This is the start of
+   that record, which has been the same in every version of Windows NT, for
+   32 and for 64 bits. */
+
+struct CNtProcessInfo
+{
+  ULONG NextEntryOffset;  // from the start of this record, 0 in the last one
+  ULONG NumberOfThreads;
+  LARGE_INTEGER Reserved[3];
+  LARGE_INTEGER CreateTime;
+  LARGE_INTEGER UserTime;
+  LARGE_INTEGER KernelTime;
+  USHORT NameSize;        // in bytes
+  USHORT NameSizeMax;
+  const WCHAR *Name;      // file name without the path, NULL for the idle process
+  LONG BasePriority;
+  HANDLE ProcessId;
+  HANDLE ParentProcessId;
+};
+
+typedef LONG (WINAPI *Func_NtQuerySystemInformation)(
+    ULONG infoClass, PVOID info, ULONG infoSize, PULONG returnSize);
+
+static const ULONG k_NtInfoClass_Processes = 5;
+static const LONG k_NtStatus_InfoLengthMismatch = (LONG)0xC0000004;
+
+static void GetSnapshot_Nt(CObjectVector<CSnapshotProcess> &items)
+{
+  const Func_NtQuerySystemInformation query = Z7_GET_PROC_ADDRESS(
+      Func_NtQuerySystemInformation, ::GetModuleHandleA("ntdll.dll"),
+      "NtQuerySystemInformation");
+  if (!query)
+    return;
+
+  // There is no way to ask for the size that works in all versions, and the
+  // list can grow between two calls. So the buffer grows until it fits.
+  CByteBuffer buf;
+  size_t size = (size_t)1 << 16;
+  for (;;)
+  {
+    buf.Alloc(size);
+    ULONG returnSize = 0;
+    const LONG status = query(k_NtInfoClass_Processes, buf, (ULONG)size, &returnSize);
+    if (status >= 0)
+      break;
+    if (status != k_NtStatus_InfoLengthMismatch || size >= ((size_t)1 << 26))
+      return;
+    size <<= 1;
+  }
+
+  CSnapshotProcess item;
+  size_t offset = 0;
+  for (;;)
+  {
+    if (size - offset < sizeof(CNtProcessInfo))
+      return;
+    const CNtProcessInfo *p = (const CNtProcessInfo *)(const void *)((const Byte *)buf + offset);
+    item.Id = (DWORD)(UINT_PTR)p->ProcessId;
+    item.ParentId = (DWORD)(UINT_PTR)p->ParentProcessId;
+    item.Name.Empty();
+    if (p->Name)
+      item.Name.SetFrom(p->Name, (unsigned)p->NameSize / sizeof(WCHAR));
+    items.Add(item);
+    const size_t next = p->NextEntryOffset;
+    if (next == 0 || next > size - offset)
+      return;
+    offset += next;
+  }
+}
+
 static void GetSnapshot(CObjectVector<CSnapshotProcess> &items)
 {
   items.Clear();
 
   CProcessSnapshot snapshot;
   if (!snapshot.Create())
+  {
+    GetSnapshot_Nt(items);
     return;
+  }
 
   DEBUG_PRINT("snapshot.Create() OK");
   PROCESSENTRY32 pe;

@@ -124,8 +124,31 @@ Z7_COM7F_IMF(CRootFolder::GetProperty(UInt32 itemIndex, PROPID propID, PROPVARIA
   return S_OK;
 }
 
-#if !defined(Z7_WIN32_WINNT_MIN) || Z7_WIN32_WINNT_MIN < 0x0400  // nt4
+// SHGetSpecialFolderPath() is in shell32.dll 4.71, which Windows NT 4.0 has
+// only with the desktop update of Internet Explorer 4. So NT 4.0 needs the
+// lookup too, not only what is older than it.
+#if !defined(Z7_WIN32_WINNT_MIN) || Z7_WIN32_WINNT_MIN < 0x0500  // win2000
 #define Z7_USE_DYN_SHGetSpecialFolderPath
+#endif
+
+#if defined(Z7_USE_DYN_SHGetSpecialFolderPath) && !defined(UNDER_CE)
+// What SHGetSpecialFolderPathW() does, made of the two functions it was made
+// of, which every shell32.dll since Windows NT 4.0 has.
+static bool GetSpecialFolderPath_Old(int csidl, WCHAR *path)
+{
+  LPITEMIDLIST idList = NULL;
+  if (::SHGetSpecialFolderLocation(NULL, csidl, &idList) != S_OK || !idList)
+    return false;
+  const bool res = BOOLToBool(::SHGetPathFromIDListW(idList, path));
+  // The shell's own allocator. It is the same as COM's in later systems.
+  IMalloc *shellMalloc = NULL;
+  if (::SHGetMalloc(&shellMalloc) == S_OK && shellMalloc)
+  {
+    shellMalloc->Free(idList);
+    shellMalloc->Release();
+  }
+  return res;
+}
 #endif
 
 #ifdef Z7_USE_DYN_SHGetSpecialFolderPath
@@ -152,6 +175,10 @@ static UString GetMyDocsPath()
 #endif
       (NULL, s, CSIDL_PERSONAL, FALSE))
     us = s;
+#if defined(Z7_USE_DYN_SHGetSpecialFolderPath) && !defined(UNDER_CE)
+  else if (GetSpecialFolderPath_Old(CSIDL_PERSONAL, s))
+    us = s;
+#endif
   #ifndef _UNICODE
   else
   {

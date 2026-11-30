@@ -121,6 +121,16 @@ WINUSERAPI HMONITOR WINAPI MonitorFromWindow(HWND hwnd, DWORD dwFlags);
 WINUSERAPI BOOL WINAPI GetMonitorInfoA(HMONITOR hMonitor, LPMONITORINFO lpmi);
 }
 #endif
+
+// Windows NT 4.0 and Windows 95 do not have the monitor functions, and a
+// program that imports them does not start there. So for those systems they
+// are looked up when they are needed.
+#if !defined(Z7_WIN32_WINNT_MIN) || Z7_WIN32_WINNT_MIN < 0x0500  // win2000
+#define Z7_USE_DYN_MONITOR_FUNCS
+typedef HMONITOR (WINAPI *Func_MonitorFromWindow)(HWND hwnd, DWORD dwFlags);
+typedef BOOL (WINAPI *Func_GetMonitorInfoA)(HMONITOR hMonitor, LPMONITORINFO lpmi);
+Z7_DIAGNOSTIC_IGNORE_CAST_FUNCTION
+#endif
 #endif
 
 static bool GetWorkAreaRect(RECT *rect, HWND hwnd)
@@ -136,7 +146,19 @@ static bool GetWorkAreaRect(RECT *rect, HWND hwnd)
          MONITOR_DEFAULTTONULL    : Returns NULL.
          MONITOR_DEFAULTTOPRIMARY : Returns the primary display monitor.
     */
+   #ifdef Z7_USE_DYN_MONITOR_FUNCS
+    const HMODULE user32 = ::GetModuleHandleA("user32.dll");
+    const Func_MonitorFromWindow my_MonitorFromWindow = Z7_GET_PROC_ADDRESS(
+        Func_MonitorFromWindow, user32, "MonitorFromWindow");
+    const Func_GetMonitorInfoA my_GetMonitorInfoA = Z7_GET_PROC_ADDRESS(
+        Func_GetMonitorInfoA, user32, "GetMonitorInfoA");
+    HMONITOR hmon = NULL;
+    if (my_MonitorFromWindow && my_GetMonitorInfoA)
+      hmon = my_MonitorFromWindow(hwnd, MONITOR_DEFAULTTOPRIMARY);
+    #define GetMonitorInfoA my_GetMonitorInfoA
+   #else
     const HMONITOR hmon = MonitorFromWindow(hwnd, MONITOR_DEFAULTTOPRIMARY);
+   #endif
     if (hmon)
     {
       MONITORINFO mi;
@@ -148,6 +170,9 @@ static bool GetWorkAreaRect(RECT *rect, HWND hwnd)
         return true;
       }
     }
+   #ifdef Z7_USE_DYN_MONITOR_FUNCS
+    #undef GetMonitorInfoA
+   #endif
     #endif
   }
 

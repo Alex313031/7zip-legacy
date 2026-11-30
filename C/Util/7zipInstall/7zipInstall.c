@@ -785,6 +785,37 @@ static HRESULT CreateShellLink(LPCWSTR srcPath, LPCWSTR targetPath)
   return hres;
 }
 
+/* SHGetFolderPathW() is in shell32.dll 5.0 (Windows 2000), and a program that
+   imports it does not start in Windows NT 4.0. For the folders asked for
+   here, the two functions below do the same, and every shell32.dll since
+   Windows NT 4.0 has them. */
+#if !defined(Z7_WIN32_WINNT_MIN) || Z7_WIN32_WINNT_MIN < 0x0500  // win2000
+static HRESULT My_SHGetFolderPathW(HWND hwnd, int csidl, WCHAR *path)
+{
+  LPITEMIDLIST idList = NULL;
+  BOOL ok;
+  const HRESULT hres = SHGetSpecialFolderLocation(hwnd, csidl, &idList);
+  if (hres != S_OK)
+    return hres;
+  if (!idList)
+    return E_FAIL;
+  ok = SHGetPathFromIDListW(idList, path);
+  {
+    // The shell's own allocator. It is the same as COM's in later systems.
+    IMalloc *shellMalloc = NULL;
+    if (SHGetMalloc(&shellMalloc) == S_OK && shellMalloc)
+    {
+      shellMalloc->lpVtbl->Free(shellMalloc, idList);
+      shellMalloc->lpVtbl->Release(shellMalloc);
+    }
+  }
+  return ok ? S_OK : E_FAIL;
+}
+#else
+#define My_SHGetFolderPathW(hwnd, csidl, path) \
+    SHGetFolderPathW(hwnd, csidl, NULL, SHGFP_TYPE_CURRENT, path)
+#endif
+
 static void SetShellProgramsGroup(HWND hwndOwner)
 {
   #ifdef UNDER_CE
@@ -804,9 +835,9 @@ static void SetShellProgramsGroup(HWND hwndOwner)
 
     link[0] = 0;
     
-    if (SHGetFolderPathW(hwndOwner,
+    if (My_SHGetFolderPathW(hwndOwner,
         i == 1 ? CSIDL_COMMON_PROGRAMS : CSIDL_PROGRAMS,
-        NULL, SHGFP_TYPE_CURRENT, link) != S_OK)
+        link) != S_OK)
       continue;
 
     NormalizePrefix(link);

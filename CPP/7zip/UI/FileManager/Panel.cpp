@@ -33,6 +33,29 @@
 
 #include "PropertyNameRes.h"
 
+/* InitCommonControlsEx() came with comctl32.dll 4.70 (Internet Explorer 3).
+   Windows NT 4.0 as it was shipped has version 4.00, and a program that
+   imports the function does not start there. So a build that may run on
+   NT 4.0 calls InitCommonControls(), which every version has, and asks for
+   the newer function only if the DLL that is loaded has it: the rebar and
+   ComboBoxEx classes are registered by InitCommonControlsEx() alone, also in
+   the comctl32.dll of the later systems this same build runs on. */
+#if !defined(_WIN32_WINNT) || _WIN32_WINNT < 0x0500  // win2000
+typedef BOOL (WINAPI *Func_InitCommonControlsEx)(const INITCOMMONCONTROLSEX *icex);
+Z7_DIAGNOSTIC_IGNORE_CAST_FUNCTION
+static void My_InitCommonControlsEx(const INITCOMMONCONTROLSEX *icex)
+{
+  InitCommonControls();
+  const Func_InitCommonControlsEx func = Z7_GET_PROC_ADDRESS(
+      Func_InitCommonControlsEx, ::GetModuleHandleA("comctl32.dll"),
+      "InitCommonControlsEx");
+  if (func)
+    func(icex);
+}
+#else
+#define My_InitCommonControlsEx  InitCommonControlsEx
+#endif
+
 using namespace NWindows;
 using namespace NControl;
 
@@ -439,7 +462,7 @@ bool CPanel::OnCreate(CREATESTRUCT * /* createStruct */)
 
   icex.dwSize = sizeof(INITCOMMONCONTROLSEX);
   icex.dwICC  = ICC_BAR_CLASSES;
-  InitCommonControlsEx(&icex);
+  My_InitCommonControlsEx(&icex);
 
   const TBBUTTON tbb[] =
   {
@@ -455,7 +478,7 @@ bool CPanel::OnCreate(CREATESTRUCT * /* createStruct */)
   {
     icex.dwSize = sizeof(INITCOMMONCONTROLSEX);
     icex.dwICC  = ICC_COOL_CLASSES | ICC_BAR_CLASSES;
-    InitCommonControlsEx(&icex);
+    My_InitCommonControlsEx(&icex);
     
     // if there is no CCS_NOPARENTALIGN, there is space of some pixels after rebar (Incorrect GetWindowRect ?)
 
@@ -496,7 +519,7 @@ bool CPanel::OnCreate(CREATESTRUCT * /* createStruct */)
   // Load ComboBoxEx class
   icex.dwSize = sizeof(INITCOMMONCONTROLSEX);
   icex.dwICC = ICC_USEREX_CLASSES;
-  InitCommonControlsEx(&icex);
+  My_InitCommonControlsEx(&icex);
   #endif
   
   _headerComboBox.CreateEx(0,
