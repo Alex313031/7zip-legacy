@@ -34,6 +34,14 @@ GNUmakefile text eol=lf
 *.gcc text eol=lf
 *.S text eol=lf
 
+# What goes into the installer beside the programs. The three text files are
+# read in Notepad, which before Windows 10 1809 needs CRLF. The translations
+# and the help file are kept exactly as upstream ships them.
+DOC/dist/*.txt text eol=crlf
+DOC/dist/descript.ion text eol=crlf
+DOC/dist/Lang/* -text
+*.chm binary
+
 # Never treat these as text
 *.ico binary
 *.bmp binary
