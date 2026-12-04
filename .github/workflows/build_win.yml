@@ -1,5 +1,6 @@
-# Builds 7-Zip for Windows with the top level GNUmakefile ("make all"), for
-# x86 and x64, and rolls the "ci-build" prerelease to the result.
+# Builds 7-Zip for Windows with the top level GNUmakefile ("make all
+# installer"), for x86 and x64, and rolls the "ci-build" prerelease to the
+# result: a zip and an installer for each.
 #
 # A cross build on Linux, with the MinGW toolchains from
 # https://github.com/Alex313031/mingw-build, not the distribution's:
@@ -67,7 +68,8 @@ jobs:
       - name: Install Build Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y make wget zip unzip
+          # p7zip-full for 7z, which "make installer" packs the files with.
+          sudo apt-get install -y make wget zip unzip p7zip-full
 
       - name: Download MinGW (${{ matrix.toolchain }})
         run: |
@@ -78,15 +80,29 @@ jobs:
           # run on this runner or the archive is laid out differently.
           "$HOME/${{ matrix.toolchain }}/bin/${{ matrix.triple }}-gcc" --version
 
+      # An x64 release has 7-zip32.dll in it, the x86 build of the shell
+      # extension, so the x64 job needs the x86 compiler as well.
+      - name: Download MinGW (i586, for 7-zip32.dll)
+        if: matrix.arch == 'x64'
+        run: |
+          wget -nv "${MINGW_BASE_URL}/mingw_gcc_linux_i586.zip"
+          unzip -q -o mingw_gcc_linux_i586.zip -d "$HOME"
+          rm -f mingw_gcc_linux_i586.zip
+          "$HOME/i586/bin/i586-w64-mingw32-gcc" --version
+
       # CROSS_COMPILE and not PATH: for x86 the GNUmakefile would look for
       # i686-w64-mingw32-gcc, and this toolchain's tools are i586-w64-mingw32-.
       # The log goes to a file because it is one full compiler command line
       # per source file; the end of it is shown if the build fails.
+      # "all" is every program; "installer" gathers the files of a release
+      # in out/<arch>/dist and makes the installer from them.
+      # X86_CROSS_COMPILE is only used by the x64 build, for 7-zip32.dll.
       - name: Build ${{ matrix.arch }}
         run: |
           make -j"$(nproc)" ARCH=${{ matrix.arch }} \
             CROSS_COMPILE="$HOME/${{ matrix.toolchain }}/bin/${{ matrix.triple }}-" \
-            all > build.log 2>&1 || { tail -100 build.log; exit 1; }
+            X86_CROSS_COMPILE="$HOME/i586/bin/i586-w64-mingw32-" \
+            all installer > build.log 2>&1 || { tail -100 build.log; exit 1; }
           grep '^Built ' build.log
 
       - name: Upload Build Log
@@ -172,9 +188,11 @@ jobs:
           path: artifacts
           pattern: 7zip-legacy_*
 
-      # One zip per architecture, with the programs at its top level. The
-      # names are fixed, see above. A release asset is served as it was
-      # uploaded, so this is the file people get.
+      # Per architecture, a zip and the installer. The zip has every program
+      # at its top level, and with them what the installer installs besides
+      # programs: the help, the license and readme, the translations, and
+      # Uninstall.exe. The names are fixed, see above. A release asset is
+      # served as it was uploaded, so these are the files people get.
       - name: Package
         run: |
           mkdir -p dist
@@ -184,7 +202,20 @@ jobs:
               echo "ERROR: no build output for $arch"
               exit 1
             fi
-            (cd "$dir" && zip -q -r -9 "$GITHUB_WORKSPACE/dist/7zip-legacy_${arch}.zip" .)
+            installer=$(ls "$dir"/7zip-legacy-*-"${arch}".exe 2>/dev/null | head -1)
+            if [ -z "$installer" ] || [ ! -d "$dir/dist" ]; then
+              echo "ERROR: no installer or release files for $arch"
+              exit 1
+            fi
+            cp "$installer" "dist/7zip-legacy_${arch}_installer.exe"
+            # out/<arch>/dist is the release as the installer installs it.
+            # Laid over the programs it adds the rest and duplicates nothing.
+            stage="stage_${arch}"
+            mkdir -p "$stage"
+            cp -R "$dir"/. "$stage"/
+            rm -rf "$stage/dist" "$stage"/7zip-legacy-*.exe
+            cp -R "$dir"/dist/. "$stage"/
+            (cd "$stage" && zip -q -r -9 "$GITHUB_WORKSPACE/dist/7zip-legacy_${arch}.zip" .)
           done
           ls -la dist
           for z in dist/*.zip; do unzip -l "$z"; done
@@ -198,13 +229,14 @@ jobs:
           {
             echo "Automated build of 7-Zip Legacy $VERSION at commit ${{ github.sha }}"
             echo
-            echo "Built with \`make all\` and MinGW ${MINGW_BASE_URL##*/} from"
+            echo "Built with \`make all installer\` and MinGW ${MINGW_BASE_URL##*/} from"
             echo "https://github.com/Alex313031/mingw-build: the i586 toolchain for x86"
             echo "(Windows NT 4.0 and later), the x64 toolchain for x64 (Windows XP x64"
             echo "and later)."
             echo
-            echo "These are the programs alone, not an installer: no translations and"
-            echo "no help file."
+            echo "For each architecture there is an installer and a zip. The zip has"
+            echo "every program this fork builds, with the help, the translations and"
+            echo "the other files of a release beside them."
             echo
             echo "----"
             git log -1 --format='%B'
@@ -212,7 +244,7 @@ jobs:
           # Delete the old release and its tag and make them again at this
           # commit, so that the tag points at what the files were built from.
           gh release delete ci-build --cleanup-tag --yes || true
-          gh release create ci-build dist/*.zip \
+          gh release create ci-build dist/*.zip dist/*.exe \
             --target "${{ github.sha }}" \
             --title "CI Build (latest)" \
             --prerelease \

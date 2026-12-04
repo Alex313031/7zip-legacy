@@ -1,0 +1,154 @@
+PROG = 7zS
+IS_NOT_STANDALONE = 1
+
+# The self-extractor module for installers, built with MinGW: extracts to a
+# temporary folder and runs the setup program in the archive. Upstream's
+# makefile calls it 7zS.sfx; the top level GNUmakefile renames the result.
+#
+# Not from upstream, which has rules for most of these files in the shared
+# makefile and no makefile.gcc to use them. The lists follow "makefile" in this
+# directory, and the BUILD.gn beside it, and want changing when those do.
+
+LOCAL_FLAGS = \
+  -DZ7_NO_REGISTRY \
+  -DZ7_EXTRACT_ONLY \
+  -DZ7_NO_READ_FROM_CODER \
+  -DZ7_SFX \
+  -DZ7_NO_CRYPTO \
+  -DZ7_NO_LONG_PATH \
+  -DZ7_NO_LARGE_PAGES \
+
+# A GUI program: no console window.
+LD_arch = -mwindows
+
+SFX_SETUP_OBJS = \
+  $O/ExtractCallbackSfx.o \
+  $O/ExtractEngine.o \
+  $O/SfxSetup.o \
+
+COMMON_OBJS = \
+  $O/CommandLineParser.o \
+  $O/CRC.o \
+  $O/IntToString.o \
+  $O/NewHandler.o \
+  $O/MyString.o \
+  $O/StringConvert.o \
+  $O/TextConfig.o \
+  $O/UTFConvert.o \
+  $O/MyVector.o \
+  $O/Wildcard.o \
+
+WIN_OBJS = \
+  $O/DLL.o \
+  $O/ErrorMsg.o \
+  $O/FileDir.o \
+  $O/FileFind.o \
+  $O/FileIO.o \
+  $O/FileName.o \
+  $O/PropVariant.o \
+  $O/ResourceString.o \
+  $O/Synchronization.o \
+  $O/System.o \
+  $O/TimeUtils.o \
+  $O/Window.o \
+
+WIN_CTRL_OBJS = \
+  $O/Dialog.o \
+
+7ZIP_COMMON_OBJS = \
+  $O/CreateCoder.o \
+  $O/CWrappers.o \
+  $O/FileStreams.o \
+  $O/InBuffer.o \
+  $O/FilterCoder.o \
+  $O/LimitedStreams.o \
+  $O/OutBuffer.o \
+  $O/ProgressUtils.o \
+  $O/PropId.o \
+  $O/StreamBinder.o \
+  $O/StreamObjects.o \
+  $O/StreamUtils.o \
+  $O/VirtThread.o \
+
+UI_COMMON_OBJS = \
+  $O/ArchiveOpenCallback.o \
+  $O/DefaultName.o \
+  $O/LoadCodecs.o \
+  $O/OpenArchive.o \
+
+EXPLORER_OBJS = \
+  $O/MyMessages.o \
+
+FM_OBJS = \
+  $O/FormatUtils.o \
+  $O/ProgressDialog.o \
+
+AR_COMMON_OBJS = \
+  $O/CoderMixer2.o \
+  $O/ItemNameUtils.o \
+  $O/OutStreamWithCRC.o \
+
+7Z_OBJS = \
+  $O/7zDecode.o \
+  $O/7zExtract.o \
+  $O/7zHandler.o \
+  $O/7zIn.o \
+  $O/7zRegister.o \
+
+COMPRESS_OBJS = \
+  $O/Bcj2Coder.o \
+  $O/Bcj2Register.o \
+  $O/BcjCoder.o \
+  $O/BcjRegister.o \
+  $O/BranchMisc.o \
+  $O/BranchRegister.o \
+  $O/CopyCoder.o \
+  $O/CopyRegister.o \
+  $O/DeltaFilter.o \
+  $O/Lzma2Decoder.o \
+  $O/Lzma2Register.o \
+  $O/LzmaDecoder.o \
+  $O/LzmaRegister.o \
+
+C_OBJS = \
+  $O/7zStream.o \
+  $O/Alloc.o \
+  $O/Bcj2.o \
+  $O/Bra.o \
+  $O/Bra86.o \
+  $O/BraIA64.o \
+  $O/CpuArch.o \
+  $O/Delta.o \
+  $O/DllSecur.o \
+  $O/Lzma2Dec.o \
+  $O/Lzma2DecMt.o \
+  $O/LzmaDec.o \
+  $O/MtDec.o \
+  $O/Threads.o \
+  $O/7zCrc.o \
+  $O/7zCrcOpt.o \
+
+OBJS = \
+  $(SFX_SETUP_OBJS) \
+  $(COMMON_OBJS) \
+  $(WIN_OBJS) \
+  $(WIN_CTRL_OBJS) \
+  $(7ZIP_COMMON_OBJS) \
+  $(UI_COMMON_OBJS) \
+  $(EXPLORER_OBJS) \
+  $(FM_OBJS) \
+  $(AR_COMMON_OBJS) \
+  $(7Z_OBJS) \
+  $(COMPRESS_OBJS) \
+  $(C_OBJS) \
+  $O/resource.o \
+
+include ../../7zip_gcc.mak
+
+# Files the shared makefile has no rule for.
+$O/ExtractCallbackSfx.o: ExtractCallbackSfx.cpp
+	$(CXX) $(CXXFLAGS) $<
+$O/ExtractEngine.o: ExtractEngine.cpp
+	$(CXX) $(CXXFLAGS) $<
+$O/SfxSetup.o: SfxSetup.cpp
+	$(CXX) $(CXXFLAGS) $<

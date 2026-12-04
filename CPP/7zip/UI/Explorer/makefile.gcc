@@ -1,0 +1,90 @@
+PROG = 7-zip
+DEF_FILE = Explorer.def
+
+# 7-zip.dll, built with MinGW: the shell extension, which puts the 7-Zip menu
+# in Explorer's context menu.
+#
+# Not from upstream, which has rules for most of these files in the shared
+# makefile and no makefile.gcc to use them. The lists follow "makefile" in this
+# directory, and the BUILD.gn beside it, and want changing when those do.
+
+LOCAL_FLAGS = \
+  -DZ7_LANG \
+
+# The exports in the .def file are undecorated; on x86 the linker has to
+# match them to the stdcall names.
+ifndef IS_X64
+LD_arch = -Wl,--enable-stdcall-fixup
+endif
+
+# Besides the libraries the shared makefile links into everything.
+MY_LIBS = -lhtmlhelp -lcomdlg32 -lmpr -lgdi32
+
+EXPLORER_OBJS = \
+  $O/ContextMenu.o \
+  $O/DllExportsExplorer.o \
+  $O/MyMessages.o \
+
+COMMON_OBJS = \
+  $O/IntToString.o \
+  $O/Lang.o \
+  $O/MyString.o \
+  $O/MyVector.o \
+  $O/NewHandler.o \
+  $O/Random.o \
+  $O/StringConvert.o \
+  $O/StringToInt.o \
+  $O/UTFConvert.o \
+  $O/Wildcard.o \
+
+WIN_OBJS = \
+  $O/DLL.o \
+  $O/ErrorMsg.o \
+  $O/FileDir.o \
+  $O/FileFind.o \
+  $O/FileIO.o \
+  $O/FileName.o \
+  $O/MemoryLock.o \
+  $O/Menu.o \
+  $O/ProcessUtils.o \
+  $O/Registry.o \
+  $O/ResourceString.o \
+  $O/Shell.o \
+  $O/Synchronization.o \
+  $O/TimeUtils.o \
+  $O/Window.o \
+
+WIN_CTRL_OBJS = \
+  $O/Dialog.o \
+  $O/ListView.o \
+
+UI_COMMON_OBJS = \
+  $O/ArchiveName.o \
+  $O/CompressCall.o \
+  $O/ExtractingFilePath.o \
+  $O/ZipRegistry.o \
+
+FM_OBJS = \
+  $O/FormatUtils.o \
+  $O/HelpUtils.o \
+  $O/LangUtils.o \
+  $O/ProgramLocation.o \
+  $O/PropertyName.o \
+  $O/RegistryUtils.o \
+
+C_OBJS = \
+  $O/CpuArch.o \
+  $O/Threads.o \
+  $O/Sort.o \
+
+OBJS = \
+  $(EXPLORER_OBJS) \
+  $(COMMON_OBJS) \
+  $(WIN_OBJS) \
+  $(WIN_CTRL_OBJS) \
+  $(UI_COMMON_OBJS) \
+  $(FM_OBJS) \
+  $(C_OBJS) \
+  $O/resource.o \
+
+include ../../7zip_gcc.mak

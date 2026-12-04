@@ -1,0 +1,25 @@
+PROG = 7zipUninstall
+
+# 7zipUninstall.exe, built with MinGW: removes what 7zipInstall.exe
+# installed. Installed as Uninstall.exe.
+#
+# Not from upstream, which has rules for most of these files in the shared
+# makefile and no makefile.gcc to use them. The lists follow "makefile" in this
+# directory, and the BUILD.gn beside it, and want changing when those do.
+
+# Upstream sets this for the 64 bit release.
+ifdef IS_X64
+LOCAL_FLAGS += -DZ7_64BIT_INSTALLER
+endif
+
+# A GUI program: no console window.
+LD_arch = -mwindows
+
+MAIN_OBJS = \
+  $O/7zipUninstall.o \
+
+OBJS = \
+  $(MAIN_OBJS) \
+  $O/resource.o \
+
+include ../../7zip_gcc_c.mak

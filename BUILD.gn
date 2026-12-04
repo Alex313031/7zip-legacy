@@ -13,6 +13,94 @@ group("7zip_all") {
 import("//build/config/win/target_ver.gni")  # win32_winnt, win64_winnt
 import("//build/toolchain/toolchain.gni")  # use_llvm
 
+declare_args() {
+  # An x86 build of 7-zip.dll, for the installer of an x64 build to install as
+  # 7-zip32.dll: the shell extension for 32 bit programs. A build has one
+  # target architecture, so it cannot make this itself. Empty to leave it out.
+  sevenzip_shell32_dll = ""
+}
+
+# The installer: 7zipInstall.exe with the files of a release packed behind it.
+#
+#   ninja -C out/<dir> 7zip_installer
+#
+# Not part of 7zip_all, because it needs something the rest of the build does
+# not: a 7-Zip on the machine doing the build (7zz, 7z, 7za or 7zr on PATH),
+# to pack the files with. tools/make_installer.py does the work.
+action("7zip_installer") {
+  _version = exec_script("tools/make_installer.py",
+                         [
+                           "--print-version",
+                           rebase_path("C/7zVersion.h", root_build_dir),
+                         ],
+                         "trim string",
+                         [ "C/7zVersion.h" ])
+
+  script = "tools/make_installer.py"
+
+  deps = [
+    "C/Util/7zipInstall:7zip_install",
+    "C/Util/7zipUninstall:7zip_uninstall",
+    "CPP/7zip/Bundles/Format7zF:7z_dll",
+    "CPP/7zip/Bundles/SFXCon:7zcon",
+    "CPP/7zip/Bundles/SFXWin:7z_sfx",
+    "CPP/7zip/UI/Console:7z",
+    "CPP/7zip/UI/Explorer:7z_shell",
+    "CPP/7zip/UI/FileManager:7zfm",
+    "CPP/7zip/UI/GUI:7zg",
+  ]
+
+  # What a release is made of, the set DOC/dist/descript.ion names.
+  _programs = [
+    "7z.exe",
+    "7z.dll",
+    "7zFM.exe",
+    "7zG.exe",
+    "7-zip.dll",
+    "7z.sfx",
+    "7zCon.sfx",
+  ]
+
+  inputs = [
+    "$root_out_dir/7zipInstall.exe",
+    "$root_out_dir/7zipUninstall.exe",
+    "DOC/dist/7-zip.chm",
+    "DOC/dist/History.txt",
+    "DOC/dist/License.txt",
+    "DOC/dist/descript.ion",
+    "DOC/dist/readme.txt",
+  ]
+  outputs = [ "$root_out_dir/7zip-legacy-${_version}-${current_cpu}.exe" ]
+
+  args = [
+    "--stub",
+    rebase_path("$root_out_dir/7zipInstall.exe", root_build_dir),
+    "--output",
+    rebase_path(outputs[0], root_build_dir),
+    "--stage-dir",
+    rebase_path("$target_gen_dir/installer", root_build_dir),
+    "--docs",
+    rebase_path("DOC/dist", root_build_dir),
+    "--file",
+    rebase_path("$root_out_dir/7zipUninstall.exe", root_build_dir) +
+        "=Uninstall.exe",
+  ]
+  foreach(_program, _programs) {
+    inputs += [ "$root_out_dir/$_program" ]
+    args += [
+      "--file",
+      rebase_path("$root_out_dir/$_program", root_build_dir),
+    ]
+  }
+  if (sevenzip_shell32_dll != "") {
+    inputs += [ sevenzip_shell32_dll ]
+    args += [
+      "--file",
+      rebase_path(sevenzip_shell32_dll, root_build_dir) + "=7-zip32.dll",
+    ]
+  }
+}
+
 # What every 7-Zip target is compiled with, on top of gn-legacy's own flags.
 # The sevenzip_binary() template in 7zip.gni adds it; a target written out by
 # hand has to add it itself.

@@ -1,0 +1,48 @@
+PROG = 7zipInstall
+
+# 7zipInstall.exe, built with MinGW: the 7-Zip installer. A 7z archive with
+# the files to install is appended to it when a release is made.
+#
+# Not from upstream, which has rules for most of these files in the shared
+# makefile and no makefile.gcc to use them. The lists follow "makefile" in this
+# directory, and the BUILD.gn beside it, and want changing when those do.
+
+LOCAL_FLAGS = \
+  -DZ7_LZMA_SIZE_OPT \
+  -DZ7_NO_METHOD_LZMA2 \
+  -DZ7_NO_METHODS_FILTERS \
+  -DZ7_USE_NATIVE_BRANCH_FILTER \
+  -DZ7_EXTRACT_ONLY \
+
+# Upstream sets this for the 64 bit release.
+ifdef IS_X64
+LOCAL_FLAGS += -DZ7_64BIT_INSTALLER
+endif
+
+# A GUI program: no console window.
+LD_arch = -mwindows
+
+MAIN_OBJS = \
+  $O/7zipInstall.o \
+
+C_OBJS = \
+  $O/7zAlloc.o \
+  $O/7zArcIn.o \
+  $O/7zBuf.o \
+  $O/7zFile.o \
+  $O/7zDec.o \
+  $O/7zStream.o \
+  $O/Bcj2.o \
+  $O/Bra.o \
+  $O/CpuArch.o \
+  $O/DllSecur.o \
+  $O/LzmaDec.o \
+  $O/7zCrc.o \
+  $O/7zCrcOpt.o \
+
+OBJS = \
+  $(MAIN_OBJS) \
+  $(C_OBJS) \
+  $O/resource.o \
+
+include ../../7zip_gcc_c.mak

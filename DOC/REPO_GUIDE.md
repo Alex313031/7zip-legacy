@@ -18,7 +18,9 @@ covers the same ground in more detail and adds what matters for legacy Windows.
   directories pick files from.
 - There are three build systems side by side: `makefile` (nmake, MSVC),
   `makefile.gcc` (GNU make, GCC or Clang, including MinGW) and `.dsp`/`.dsw`
-  (Visual C++ 6 projects). Only nmake can build everything.
+  (Visual C++ 6 projects). Upstream's `makefile.gcc` files cover the console
+  programs and `7z.dll` only; this fork adds the rest, so GNU make builds a
+  whole release, and the installer, as nmake does.
 
 ## Top level
 
@@ -149,7 +151,7 @@ file with a .7z archive appended.
 | File | Tool | Notes |
 |------|------|-------|
 | `makefile` | `nmake` (MSVC, or clang-cl) | Present in every program directory. The official builds are made this way. |
-| `makefile.gcc` | GNU `make` (GCC, Clang, MinGW) | Present only for console programs and `7z.dll`. See the gap below. |
+| `makefile.gcc` | GNU `make` (GCC, Clang, MinGW) | Upstream's for the console programs and `7z.dll`; this fork's for the GUI programs and the installer. See below. |
 | `GNUmakefile` | GNU `make` | At the root only. This fork's: runs the `makefile.gcc` files. |
 | `BUILD.gn`, `7zip.gni` | GN and Ninja, through [gn-legacy](https://github.com/Alex313031/gn-legacy) | This fork's. One `BUILD.gn` per program, see below. |
 | `*.dsp`, `*.dsw` | Visual C++ 6 | Project and workspace files. Upstream uses them for development and debugging only. |
@@ -225,13 +227,30 @@ Variables you can pass to make:
 | `DISABLE_RAR=1`, `DISABLE_RAR_COMPRESS=1` | Leave out RAR support, or just the RAR decoders (license reasons). |
 | `ST_MODE=1` | Single-threaded build. |
 
-**The gap:** upstream has a `makefile.gcc` only in `Bundles/Alone`, `Alone2`,
-`Alone7z`, `Format7zF`, `LzmaCon`, `SFXCon`, `UI/Console`, `UI/Client7z`,
-`C/Util/7z` and `C/Util/Lzma`. This fork adds one in `UI/FileManager`.
-`7zG`, the shell extension, the GUI self-extractors and the installer can
-still only be built with nmake or the `.dsp` projects. `7zip_gcc.mak` already
-has compile rules for most of their sources, so what is missing is the list
-of objects.
+**Which are whose:** upstream has a `makefile.gcc` only in `Bundles/Alone`,
+`Alone2`, `Alone7z`, `Format7zF`, `LzmaCon`, `SFXCon`, `UI/Console`,
+`UI/Client7z`, `C/Util/7z` and `C/Util/Lzma`. Everything with a window it
+builds with nmake or the `.dsp` projects only, although `7zip_gcc.mak` has
+compile rules for most of those sources. This fork adds the missing seven:
+
+| Directory | Builds |
+|-----------|--------|
+| `UI/FileManager` | `7zFM.exe` |
+| `UI/GUI` | `7zG.exe` |
+| `UI/Explorer` | `7-zip.dll`, the shell extension |
+| `Bundles/SFXWin` | `7z.sfx` |
+| `Bundles/SFXSetup` | `7zS.sfx` |
+| `C/Util/7zipInstall` | `7zipInstall.exe` |
+| `C/Util/7zipUninstall` | `7zipUninstall.exe` |
+
+Each is a list of objects, taken from the nmake `makefile` beside it and the
+`BUILD.gn`, plus a rule for the few files the shared makefile has none for.
+They want changing when upstream's lists do. They are for MinGW: these
+programs are Windows only.
+
+Still nmake or GN only: `Bundles/Fm`, `Format7z`, `Format7zR`,
+`Format7zExtract`, `Format7zExtractR`, `UI/Far`, `C/Util/SfxSetup` and
+`C/Util/LzmaLib`. None of them is part of a release.
 
 ## Building
 
@@ -260,6 +279,8 @@ Visual Studio. Add `USE_NO_ASM=1` to do without.
     make                 # everything, for x86
     make 7za             # one program
     make ARCH=x64        # for x64
+    make dist            # the files of a release, in out/<arch>/dist/
+    make installer       # the installer, out/<arch>/7zip-legacy-<version>-<arch>.exe
     make clean           # remove out/
     make help            # the programs and the options
 
@@ -270,8 +291,24 @@ Nothing is written into the source directories. It expects the MinGW tools on
 name is taken under its plain one (`gcc`, `windres`), so both kinds of MinGW
 distribution work. `CROSS_COMPILE=` overrides the prefix, and `make help` shows
 which tools were picked. It covers every
-program that has a `makefile.gcc`: upstream's ten, and `7zFM.exe`, whose
-`makefile.gcc` this fork added.
+program that has a `makefile.gcc`: upstream's ten, and the seven this fork
+added.
+
+`make dist` gathers what a release installs, the set `DOC/dist/descript.ion`
+names: `7z.exe`, `7z.dll`, `7zFM.exe`, `7zG.exe`, `7-zip.dll`, `7z.sfx`,
+`7zCon.sfx`, `Uninstall.exe` (which is `7zipUninstall.exe`) and the contents
+of `DOC/dist`. `make installer` packs that and appends it to
+`7zipInstall.exe`, which is how upstream's installer is made: the program
+looks for a 7z archive after its own last byte. Two things to know:
+
+- The packing needs a 7-Zip on the machine doing the build: `7zz`, `7z`, `7za`
+  or `7zr` on `PATH`, or `SEVENZIP=<path>`. The installer's decoder has LZMA
+  and BCJ2 only, so the archive is made as plain LZMA; an archive made with
+  the defaults (LZMA2) installs nothing.
+- An x64 release also has `7-zip32.dll`, the x86 build of the shell
+  extension. `make ARCH=x64 dist` builds it, so it needs the x86 compiler
+  too. With `CROSS_COMPILE` given, give `X86_CROSS_COMPILE` as well, or
+  `NO_SHELL32=1` to leave the DLL out.
 
 Upstream includes some SDK headers in mixed case (`<CommCtrl.h>`,
 `<ShlObj.h>`). MinGW has them in lower case only, which matters when
@@ -299,6 +336,16 @@ then:
     ./ninja -C out/7zip all       # or one program: 7z.exe, 7zFM.exe, 7z.dll
 
 The binaries land in the output directory itself.
+
+The installer is a target of its own, not part of `all`:
+
+    ./ninja -C out/7zip 7zip_installer    # 7zip-legacy-<version>-<cpu>.exe
+
+It is `7zipInstall.exe` with the files of a release packed behind it, made by
+`tools/make_installer.py`, and like `make installer` it needs a 7-Zip on the
+machine doing the build. A GN build has one target architecture, so an x64
+installer gets `7-zip32.dll` only when `sevenzip_shell32_dll` in `args.gn`
+names an x86 build of `7-zip.dll`.
 
 How the files are laid out:
 
@@ -403,28 +450,42 @@ does, from gn-legacy's `winver` argument.
 
 ### Where things stand for NT 4.0
 
-Measured on the MinGW build of `7za.exe` above:
+The x86 build runs on Windows NT 4.0; it has been tried there. What that
+took, on top of the minimum version switch:
 
-- The PE header already asks for subsystem version 4.0.
-- With upstream's x86 default (`0x0500`), two imports are newer than NT 4.0:
-  `CreateHardLinkW` and `MoveFileWithProgressW` (both Windows 2000).
-- With this fork's default (`0x0400`) both are gone from the import table.
-- Not yet checked: whether NT 4.0's `msvcrt.dll` has every C runtime function
-  the MinGW build imports.
+- The PE header asks for subsystem version 4.0, which the MinGW build does
+  already.
+- With upstream's x86 default (`0x0500`), `CreateHardLinkW` and
+  `MoveFileWithProgressW` (both Windows 2000) are in the import table of
+  every program. With this fork's default (`0x0400`) they are looked up when
+  they are needed.
+- `7zFM.exe`, `7zG.exe`, the shell extension, the installer and the
+  uninstaller imported more that a plain NT 4.0 does not have, and a program
+  does not start when one import is missing. Each is now looked up at run
+  time below `0x0500`, or replaced:
 
-`7zFM.exe` builds with MinGW but will not load on NT 4.0 as it is. Its import
-table has these, none of which a plain NT 4.0 has:
+  | Was imported | From | Now |
+  |--------------|------|-----|
+  | `CreateToolhelp32Snapshot`, `Process32FirstW`, `Process32NextW` | kernel32, Windows 2000 | Looked up; without them the process list comes from `ntdll.dll` (`UI/FileManager/PanelItemOpen.cpp`) |
+  | `MonitorFromWindow`, `GetMonitorInfo` | user32, Windows 2000 | Looked up (`CPP/Windows/Control/Dialog.cpp`) |
+  | `SHGetSpecialFolderPathW` | shell32 4.71, the IE 4 desktop update | Made of `SHGetSpecialFolderLocation` and `SHGetPathFromIDListW` (`UI/FileManager/RootFolder.cpp`) |
+  | `SHGetFolderPathW` | shell32 5.0 | The same, in `C/Util/7zipInstall` and `7zipUninstall` |
+  | `HtmlHelpW` | `hhctrl.ocx`, HTML Help | Help is opened with `hh.exe`; without HTML Help installed only the help is missing (`UI/FileManager/HelpUtils.cpp`) |
+  | `InitCommonControlsEx` | comctl32 4.70, IE 3 | Looked up (`UI/FileManager/Panel.cpp`) |
 
-- `CreateToolhelp32Snapshot`, `Process32FirstW`, `Process32NextW` (kernel32;
-  Windows 2000) - `UI/FileManager/PanelItemOpen.cpp`
-- `MonitorFromWindow`, `GetMonitorInfoA` (user32; Windows 2000)
-- `SHGetSpecialFolderPathW` (shell32 4.71, which NT 4.0 gets from the IE 4
-  desktop update) - `UI/FileManager/RootFolder.cpp`, whose run-time lookup is
-  only compiled below `0x0400`
-- `HtmlHelpW` from `hhctrl.ocx` (HTML Help; not part of NT 4.0). MinGW's
-  `libhtmlhelp.a` imports it directly, where the SDK's `htmlhelp.lib` loads
-  it on first use - `UI/FileManager/HelpUtils.cpp`
-- `InitCommonControlsEx` (comctl32 4.70, from IE 3 or later)
+  MinGW's `libhtmlhelp.a` imports `HtmlHelpW` directly, where the SDK's
+  `htmlhelp.lib` loads it on first use, which is why upstream's MSVC build
+  does not have that one.
+
+The CI build checks the x86 programs for this (`.github/workflows/build_win.yml`):
+subsystem version 4, and none of the functions in the table in an import
+table. That catches one of them coming back, with an update from upstream for
+example. It cannot catch a new one. The way to find those is to compare the
+import tables with the DLLs of an NT 4.0 installation, or to run the programs
+there.
+
+x64 is not part of this: the oldest 64 bit Windows is XP x64, and this fork's
+x64 default is `0x0502`.
 
 ### Other switches and helpers for old systems
 
