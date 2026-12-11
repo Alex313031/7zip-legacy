@@ -66,10 +66,12 @@ def main():
     stage = os.path.abspath(args.stage_dir)
     files = os.path.join(stage, "files")
     shutil.rmtree(stage, ignore_errors=True)
-    os.makedirs(files)
-
+    # copytree makes the directory it copies to, and before Python 3.8 --
+    # 3.7 is the newest there is for Windows XP -- refuses one that exists.
     if args.docs:
-        shutil.copytree(args.docs, files, dirs_exist_ok=True)
+        shutil.copytree(args.docs, files)
+    else:
+        os.makedirs(files)
     for item in args.file:
         source, _, name = item.partition("=")
         shutil.copy2(source, os.path.join(files, name or os.path.basename(source)))

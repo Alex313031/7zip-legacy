@@ -1,8 +1,9 @@
 # Copyright (c) 2026 Alex313031
 
-# Builds all of 7zip
+# Builds all of 7zip: every program and library, and the installer.
 group("7zip_all") {
   public_deps = [
+    ":7zip_installer",  # 7zip-legacy-<version>-<cpu>.exe
     "C:7zip_c",  # C sources for algorithms and minimal extractor
     "CPP:7zip_cpp",  # 7zip common files and GUI
 
@@ -24,9 +25,10 @@ declare_args() {
 #
 #   ninja -C out/<dir> 7zip_installer
 #
-# Not part of 7zip_all, because it needs something the rest of the build does
-# not: a 7-Zip on the machine doing the build (7zz, 7z, 7za or 7zr on PATH),
-# to pack the files with. tools/make_installer.py does the work.
+# Part of 7zip_all. It needs something the rest of the build does not: a
+# 7-Zip on the machine doing the build (7zz, 7z, 7za or 7zr on PATH), to pack
+# the files with. tools/make_installer.py does the work, and says so when
+# there is none.
 action("7zip_installer") {
   _version = exec_script("tools/make_installer.py",
                          [

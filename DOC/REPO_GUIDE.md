@@ -337,9 +337,12 @@ then:
 
 The binaries land in the output directory itself.
 
-The installer is a target of its own, not part of `all`:
+The installer is part of `7zip_all`, so `all` makes it too. By itself:
 
     ./ninja -C out/7zip 7zip_installer    # 7zip-legacy-<version>-<cpu>.exe
+
+`7zipInstall.exe` in the output directory is not it: that is the installer
+without its files, and says "Can't find 7z archive" when run.
 
 It is `7zipInstall.exe` with the files of a release packed behind it, made by
 `tools/make_installer.py`, and like `make installer` it needs a 7-Zip on the
