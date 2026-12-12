@@ -120,10 +120,16 @@ static HWND g_Progress_HWND;
 
 // RegDeleteKeyExW is supported starting from win2003sp1/xp-pro-x64
 // Z7_WIN32_WINNT_MIN < 0x0600  // Vista
+// 7-Zip Legacy: and it is only called with a WOW64 flag, k_Reg_WOW_Flag or
+// k_Reg_WOW_Flag_32. In a 32-bit uninstaller for a 32-bit 7-Zip both are 0
+// and RegDeleteKeyW is called, so there the pointer would be set and never
+// read, which Clang warns about. The outer condition is "one of them is not 0".
+#if k_Reg_WOW_Flag != 0 || (defined(USE_7ZIP_32_DLL) && defined(_WIN64))
 #if !defined(Z7_WIN32_WINNT_MIN) \
     || Z7_WIN32_WINNT_MIN  < 0x0502  /* < win2003 */ \
     || Z7_WIN32_WINNT_MIN == 0x0502 && !defined(_M_AMD64)
 #define Z7_USE_DYN_RegDeleteKeyExW
+#endif
 #endif
 
 #ifdef Z7_USE_DYN_RegDeleteKeyExW
