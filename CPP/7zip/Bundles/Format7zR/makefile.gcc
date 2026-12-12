@@ -1,0 +1,147 @@
+PROG = 7zra
+DEF_FILE = ../../Archive/Archive2.def
+
+# 7zra.dll, built with MinGW: 7za.dll reduced. 7z archives only, to write and
+# extract, with no encryption.
+#
+# Not from upstream, which has rules for most of these files in the shared
+# makefile and no makefile.gcc to use them. The lists follow "makefile" in this
+# directory, and the BUILD.gn beside it, and want changing when those do.
+
+# LZMA_DEC_OPT_OBJS: the assembly LZMA decoder, in a build with USE_ASM.
+include ../../LzmaDec_gcc.mak
+
+LOCAL_FLAGS = \
+  -DZ7_NO_CRYPTO \
+
+# The exports in the .def file are undecorated; on x86 the linker has to
+# match them to the stdcall names.
+ifndef IS_X64
+LD_arch = -Wl,--enable-stdcall-fixup
+endif
+
+COMMON_OBJS = \
+  $O/CRC.o \
+  $O/CrcReg.o \
+  $O/IntToString.o \
+  $O/LzFindPrepare.o \
+  $O/NewHandler.o \
+  $O/MyString.o \
+  $O/StringConvert.o \
+  $O/StringToInt.o \
+  $O/MyVector.o \
+  $O/Wildcard.o \
+
+WIN_OBJS = \
+  $O/FileDir.o \
+  $O/FileFind.o \
+  $O/FileIO.o \
+  $O/FileName.o \
+  $O/PropVariant.o \
+  $O/Synchronization.o \
+  $O/System.o \
+  $O/TimeUtils.o \
+
+7ZIP_COMMON_OBJS = \
+  $O/CreateCoder.o \
+  $O/CWrappers.o \
+  $O/InBuffer.o \
+  $O/InOutTempBuffer.o \
+  $O/FilterCoder.o \
+  $O/LimitedStreams.o \
+  $O/MethodId.o \
+  $O/MethodProps.o \
+  $O/OutBuffer.o \
+  $O/ProgressUtils.o \
+  $O/PropId.o \
+  $O/StreamBinder.o \
+  $O/StreamObjects.o \
+  $O/StreamUtils.o \
+  $O/UniqBlocks.o \
+  $O/VirtThread.o \
+
+AR_COMMON_OBJS = \
+  $O/CoderMixer2.o \
+  $O/HandlerOut.o \
+  $O/InStreamWithCRC.o \
+  $O/ItemNameUtils.o \
+  $O/OutStreamWithCRC.o \
+  $O/ParseProperties.o \
+
+AR_OBJS = \
+  $O/ArchiveExports.o \
+  $O/DllExports2.o \
+
+7Z_OBJS = \
+  $O/7zCompressionMode.o \
+  $O/7zDecode.o \
+  $O/7zEncode.o \
+  $O/7zExtract.o \
+  $O/7zFolderInStream.o \
+  $O/7zHandler.o \
+  $O/7zHandlerOut.o \
+  $O/7zHeader.o \
+  $O/7zIn.o \
+  $O/7zOut.o \
+  $O/7zProperties.o \
+  $O/7zSpecStream.o \
+  $O/7zUpdate.o \
+  $O/7zRegister.o \
+
+COMPRESS_OBJS = \
+  $O/CodecExports.o \
+  $O/Bcj2Coder.o \
+  $O/Bcj2Register.o \
+  $O/BcjCoder.o \
+  $O/BcjRegister.o \
+  $O/BranchMisc.o \
+  $O/BranchRegister.o \
+  $O/ByteSwap.o \
+  $O/CopyCoder.o \
+  $O/CopyRegister.o \
+  $O/DeltaFilter.o \
+  $O/Lzma2Decoder.o \
+  $O/Lzma2Encoder.o \
+  $O/Lzma2Register.o \
+  $O/LzmaDecoder.o \
+  $O/LzmaEncoder.o \
+  $O/LzmaRegister.o \
+
+C_OBJS = \
+  $O/7zStream.o \
+  $O/Alloc.o \
+  $O/Bcj2.o \
+  $O/Bcj2Enc.o \
+  $O/Bra.o \
+  $O/Bra86.o \
+  $O/BraIA64.o \
+  $O/CpuArch.o \
+  $O/Delta.o \
+  $O/LzFind.o \
+  $O/LzFindMt.o \
+  $O/Lzma2Dec.o \
+  $O/Lzma2DecMt.o \
+  $O/Lzma2Enc.o \
+  $O/LzmaDec.o \
+  $O/LzmaEnc.o \
+  $O/MtCoder.o \
+  $O/MtDec.o \
+  $O/SwapBytes.o \
+  $O/Threads.o \
+  $O/7zCrc.o \
+  $O/7zCrcOpt.o \
+  $O/LzFindOpt.o \
+
+OBJS = \
+  $(LZMA_DEC_OPT_OBJS) \
+  $(COMMON_OBJS) \
+  $(WIN_OBJS) \
+  $(7ZIP_COMMON_OBJS) \
+  $(AR_COMMON_OBJS) \
+  $(AR_OBJS) \
+  $(7Z_OBJS) \
+  $(COMPRESS_OBJS) \
+  $(C_OBJS) \
+  $O/resource.o \
+
+include ../../7zip_gcc.mak

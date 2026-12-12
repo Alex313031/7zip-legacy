@@ -1,9 +1,9 @@
 # Copyright (c) 2026 Alex313031
 
-# Builds all of 7zip: every program and library, and the installer.
+# Builds all of 7zip: every program and library, and the four packages.
 group("7zip_all") {
   public_deps = [
-    ":7zip_installer",  # 7zip-legacy-<version>-<cpu>.exe
+    ":7zip_release",  # The installer and the three zip files
     "C:7zip_c",  # C sources for algorithms and minimal extractor
     "CPP:7zip_cpp",  # 7zip common files and GUI
 
@@ -101,6 +101,201 @@ action("7zip_installer") {
       rebase_path(sevenzip_shell32_dll, root_build_dir) + "=7-zip32.dll",
     ]
   }
+}
+
+# The packages besides the installer, which the top level GNUmakefile makes
+# in its "zip", "extra" and "sdk" targets. Zip files and not 7z, so that
+# getting 7-Zip does not take a 7-Zip. tools/make_package.py writes them, and
+# needs nothing but Python. Each has a depfile and no list of inputs: what a
+# package is made of is whole directories and, for the SDK, a list in a file.
+_package_version = exec_script("tools/make_installer.py",
+                               [
+                                 "--print-version",
+                                 rebase_path("C/7zVersion.h", root_build_dir),
+                               ],
+                               "trim string",
+                               [ "C/7zVersion.h" ])
+_package_base = "$root_out_dir/7zip-legacy-${_package_version}-${current_cpu}"
+
+# The files of a release once more, for who does not want an installer.
+#
+#   ninja -C out/<dir> 7zip_zip
+action("7zip_zip") {
+  script = "tools/make_package.py"
+  deps = [
+    "C/Util/7zipUninstall:7zip_uninstall",
+    "CPP/7zip/Bundles/Format7zF:7z_dll",
+    "CPP/7zip/Bundles/SFXCon:7zcon",
+    "CPP/7zip/Bundles/SFXWin:7z_sfx",
+    "CPP/7zip/UI/Console:7z",
+    "CPP/7zip/UI/Explorer:7z_shell",
+    "CPP/7zip/UI/FileManager:7zfm",
+    "CPP/7zip/UI/GUI:7zg",
+  ]
+  outputs = [ "$_package_base.zip" ]
+  depfile = "$target_gen_dir/$target_name.d"
+  args = [
+    "--output",
+    rebase_path(outputs[0], root_build_dir),
+    "--depfile",
+    rebase_path(depfile, root_build_dir),
+    "--tree",
+    rebase_path("DOC/dist", root_build_dir),
+    "--file",
+    rebase_path("$root_out_dir/7zipUninstall.exe", root_build_dir) +
+        "=Uninstall.exe",
+  ]
+
+  # The same set as the installer's.
+  foreach(_program,
+          [
+            "7z.exe",
+            "7z.dll",
+            "7zFM.exe",
+            "7zG.exe",
+            "7-zip.dll",
+            "7z.sfx",
+            "7zCon.sfx",
+          ]) {
+    args += [
+      "--file",
+      rebase_path("$root_out_dir/$_program", root_build_dir),
+    ]
+  }
+  if (sevenzip_shell32_dll != "") {
+    args += [
+      "--file",
+      rebase_path(sevenzip_shell32_dll, root_build_dir) + "=7-zip32.dll",
+    ]
+  }
+}
+
+# The counterpart of upstream's 7z<version>-extra.7z, for one architecture:
+# 7za.exe, 7za.dll, 7zxa.dll, the Far Manager plugin in Far/, and the help,
+# license and history of a release. DOC/extra has the files that are only in
+# this package.
+#
+#   ninja -C out/<dir> 7zip_extra
+action("7zip_extra") {
+  script = "tools/make_package.py"
+  deps = [
+    "CPP/7zip/Bundles/Alone:7za",
+    "CPP/7zip/Bundles/Format7z:7za_dll",
+    "CPP/7zip/Bundles/Format7zExtract:7zxa_dll",
+    "CPP/7zip/UI/Far:7z_far",
+  ]
+  outputs = [ "$_package_base-extra.zip" ]
+  depfile = "$target_gen_dir/$target_name.d"
+
+  # The plugin is 7-ZipFar64.dll in an x64 package, as upstream's is.
+  if (current_cpu == "x64") {
+    _far_dll = "7-ZipFar64.dll"
+  } else {
+    _far_dll = "7-ZipFar.dll"
+  }
+  args = [
+    "--output",
+    rebase_path(outputs[0], root_build_dir),
+    "--depfile",
+    rebase_path(depfile, root_build_dir),
+    "--tree",
+    rebase_path("DOC/extra", root_build_dir),
+    "--file",
+    rebase_path("$root_out_dir/7-ZipFar.dll", root_build_dir) +
+        "=Far/$_far_dll",
+  ]
+  foreach(_file,
+          [
+            "$root_out_dir/7za.exe",
+            "$root_out_dir/7za.dll",
+            "$root_out_dir/7zxa.dll",
+            "DOC/dist/7-zip.chm",
+            "DOC/dist/History.txt",
+            "DOC/dist/License.txt",
+          ]) {
+    args += [
+      "--file",
+      rebase_path(_file, root_build_dir),
+    ]
+  }
+}
+
+# The counterpart of upstream's lzma<version>.7z, for one architecture: the
+# files DOC/lzma-sdk/files.txt names from this tree, DOC/lzma-sdk/pkg laid
+# over them, and the programs in bin/. See the GNUmakefile for what is what.
+#
+#   ninja -C out/<dir> 7zip_sdk
+action("7zip_sdk") {
+  script = "tools/make_package.py"
+  deps = [
+    "C/Util/7z:7zdec",
+    "C/Util/SfxSetup:sfx_setup",
+    "C/Util/SfxSetup:sfx_setup_con",
+    "CPP/7zip/Bundles/Alone7z:7zr",
+    "CPP/7zip/Bundles/LzmaCon:lzma",
+    "CPP/7zip/Bundles/SFXSetup:7zs_sfx",
+  ]
+  outputs = [ "$_package_base-lzma-sdk.zip" ]
+  depfile = "$target_gen_dir/$target_name.d"
+  args = [
+    "--output",
+    rebase_path(outputs[0], root_build_dir),
+    "--depfile",
+    rebase_path(depfile, root_build_dir),
+    "--manifest",
+    rebase_path("DOC/lzma-sdk/files.txt", root_build_dir),
+    "--root",
+    rebase_path(".", root_build_dir),
+    "--tree",
+    rebase_path("DOC/lzma-sdk/pkg", root_build_dir),
+  ]
+
+  # [ what the build calls it, what the package calls it ]. 7zSD.sfx is
+  # 7zS.sfx: upstream gives that name to the one that uses msvcrt.dll, as
+  # every program of a MinGW build does.
+  foreach(_pair,
+          [
+            [
+              "7zr.exe",
+              "7zr.exe",
+            ],
+            [
+              "lzma.exe",
+              "lzma.exe",
+            ],
+            [
+              "7zDec.exe",
+              "7zdec.exe",
+            ],
+            [
+              "7zS.sfx",
+              "7zSD.sfx",
+            ],
+            [
+              "7zS2.sfx",
+              "7zS2.sfx",
+            ],
+            [
+              "7zS2con.sfx",
+              "7zS2con.sfx",
+            ],
+          ]) {
+    args += [
+      "--file",
+      rebase_path("$root_out_dir/" + _pair[0], root_build_dir) + "=bin/" +
+          _pair[1],
+    ]
+  }
+}
+
+# Everything there is to download for one architecture.
+group("7zip_release") {
+  public_deps = [
+    ":7zip_extra",  # 7zip-legacy-<version>-<cpu>-extra.zip
+    ":7zip_installer",  # 7zip-legacy-<version>-<cpu>.exe
+    ":7zip_sdk",  # 7zip-legacy-<version>-<cpu>-lzma-sdk.zip
+    ":7zip_zip",  # 7zip-legacy-<version>-<cpu>.zip
+  ]
 }
 
 # What every 7-Zip target is compiled with, on top of gn-legacy's own flags.

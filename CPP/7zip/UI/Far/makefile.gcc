@@ -1,0 +1,152 @@
+PROG = 7-ZipFar
+DEF_FILE = Far.def
+
+# 7-ZipFar.dll, built with MinGW: the plugin for Far Manager. Loads formats
+# and codecs from 7z.dll. Part of the "extra" package.
+#
+# Not from upstream, which has rules for most of these files in the shared
+# makefile and no makefile.gcc to use them. The lists follow "makefile" in this
+# directory, and the BUILD.gn beside it, and want changing when those do.
+
+LOCAL_FLAGS = \
+  -DZ7_EXTERNAL_CODECS \
+
+# The exports in the .def file are undecorated; on x86 the linker has to
+# match them to the stdcall names.
+ifndef IS_X64
+LD_arch = -Wl,--enable-stdcall-fixup
+endif
+
+CURRENT_OBJS = \
+  $O/ExtractEngine.o \
+  $O/FarUtils.o \
+  $O/Far.o \
+  $O/OverwriteDialogFar.o \
+  $O/Plugin.o \
+  $O/PluginCommon.o \
+  $O/PluginDelete.o \
+  $O/PluginRead.o \
+  $O/PluginWrite.o \
+  $O/ProgressBox.o \
+  $O/UpdateCallbackFar.o \
+
+COMMON_OBJS = \
+  $O/DynLimBuf.o \
+  $O/IntToString.o \
+  $O/NewHandler.o \
+  $O/MyString.o \
+  $O/StringConvert.o \
+  $O/StringToInt.o \
+  $O/MyVector.o \
+  $O/UTFConvert.o \
+  $O/Wildcard.o \
+
+WIN_OBJS = \
+  $O/DLL.o \
+  $O/ErrorMsg.o \
+  $O/FileDir.o \
+  $O/FileFind.o \
+  $O/FileIO.o \
+  $O/FileLink.o \
+  $O/FileName.o \
+  $O/FileSystem.o \
+  $O/PropVariant.o \
+  $O/PropVariantConv.o \
+  $O/Registry.o \
+  $O/ResourceString.o \
+  $O/Synchronization.o \
+  $O/System.o \
+  $O/TimeUtils.o \
+
+7ZIP_COMMON_OBJS = \
+  $O/CreateCoder.o \
+  $O/FilePathAutoRename.o \
+  $O/FileStreams.o \
+  $O/FilterCoder.o \
+  $O/LimitedStreams.o \
+  $O/MethodProps.o \
+  $O/ProgressUtils.o \
+  $O/PropId.o \
+  $O/StreamObjects.o \
+  $O/StreamUtils.o \
+  $O/UniqBlocks.o \
+
+UI_COMMON_OBJS = \
+  $O/ArchiveExtractCallback.o \
+  $O/ArchiveOpenCallback.o \
+  $O/DefaultName.o \
+  $O/EnumDirItems.o \
+  $O/ExtractingFilePath.o \
+  $O/HashCalc.o \
+  $O/LoadCodecs.o \
+  $O/OpenArchive.o \
+  $O/PropIDUtils.o \
+  $O/SetProperties.o \
+  $O/SortUtils.o \
+  $O/UpdateAction.o \
+  $O/UpdateCallback.o \
+  $O/UpdatePair.o \
+  $O/UpdateProduce.o \
+  $O/WorkDir.o \
+  $O/ZipRegistry.o \
+
+AR_COMMON_OBJS = \
+  $O/ItemNameUtils.o \
+  $O/OutStreamWithCRC.o \
+
+AGENT_OBJS = \
+  $O/Agent.o \
+  $O/AgentOut.o \
+  $O/AgentProxy.o \
+  $O/ArchiveFolder.o \
+  $O/ArchiveFolderOut.o \
+  $O/UpdateCallbackAgent.o \
+
+COMPRESS_OBJS = \
+  $O/CopyCoder.o \
+
+C_OBJS = \
+  $O/Alloc.o \
+  $O/CpuArch.o \
+  $O/Threads.o \
+  $O/7zCrc.o \
+  $O/7zCrcOpt.o \
+  $O/Sort.o \
+
+OBJS = \
+  $(CURRENT_OBJS) \
+  $(COMMON_OBJS) \
+  $(WIN_OBJS) \
+  $(7ZIP_COMMON_OBJS) \
+  $(UI_COMMON_OBJS) \
+  $(AR_COMMON_OBJS) \
+  $(AGENT_OBJS) \
+  $(COMPRESS_OBJS) \
+  $(C_OBJS) \
+  $O/resource.o \
+
+# The plugin's own files, which the shared makefile has no rules for.
+$O/ExtractEngine.o: ExtractEngine.cpp
+	$(CXX) $(CXXFLAGS) $<
+$O/FarUtils.o: FarUtils.cpp
+	$(CXX) $(CXXFLAGS) $<
+$O/Far.o: Far.cpp
+	$(CXX) $(CXXFLAGS) $<
+$O/OverwriteDialogFar.o: OverwriteDialogFar.cpp
+	$(CXX) $(CXXFLAGS) $<
+$O/Plugin.o: Plugin.cpp
+	$(CXX) $(CXXFLAGS) $<
+$O/PluginCommon.o: PluginCommon.cpp
+	$(CXX) $(CXXFLAGS) $<
+$O/PluginDelete.o: PluginDelete.cpp
+	$(CXX) $(CXXFLAGS) $<
+$O/PluginRead.o: PluginRead.cpp
+	$(CXX) $(CXXFLAGS) $<
+$O/PluginWrite.o: PluginWrite.cpp
+	$(CXX) $(CXXFLAGS) $<
+$O/ProgressBox.o: ProgressBox.cpp
+	$(CXX) $(CXXFLAGS) $<
+$O/UpdateCallbackFar.o: UpdateCallbackFar.cpp
+	$(CXX) $(CXXFLAGS) $<
+
+include ../../7zip_gcc.mak

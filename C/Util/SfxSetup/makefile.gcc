@@ -1,0 +1,57 @@
+# 7zS2.sfx and 7zS2con.sfx, built with MinGW: the small self-extractor
+# modules for installers, written in C. Each extracts the 7z archive that
+# follows it to a temporary folder and runs the setup program found there.
+# 7zS2con.sfx is the one for a console; SFX_CON=1 builds it. Part of the LZMA
+# SDK package. The top level GNUmakefile renames the results, which are made
+# as 7zS2.exe and 7zS2con.exe.
+#
+# Not from upstream, which has rules for most of these files in the shared
+# makefile and no makefile.gcc to use them. The lists follow "makefile" and
+# "makefile_con" in this directory, and the BUILD.gn beside them, and want
+# changing when those do.
+
+LOCAL_FLAGS = \
+  -DZ7_EXTRACT_ONLY \
+
+ifdef SFX_CON
+PROG = 7zS2con
+LOCAL_FLAGS += -D_CONSOLE
+else
+PROG = 7zS2
+# A GUI program: no console window.
+LD_arch = -mwindows
+endif
+
+MAIN_OBJS = \
+  $O/SfxSetup.o \
+
+C_OBJS = \
+  $O/7zAlloc.o \
+  $O/7zArcIn.o \
+  $O/7zBuf.o \
+  $O/7zBuf2.o \
+  $O/7zCrc.o \
+  $O/7zCrcOpt.o \
+  $O/7zFile.o \
+  $O/7zDec.o \
+  $O/7zStream.o \
+  $O/Bcj2.o \
+  $O/Bra.o \
+  $O/Bra86.o \
+  $O/BraIA64.o \
+  $O/CpuArch.o \
+  $O/Delta.o \
+  $O/DllSecur.o \
+  $O/Lzma2Dec.o \
+  $O/LzmaDec.o \
+
+OBJS = \
+  $(MAIN_OBJS) \
+  $(C_OBJS) \
+  $O/resource.o \
+
+include ../../7zip_gcc_c.mak
+
+# The shared makefile has no rule for the program's own file.
+$O/SfxSetup.o: SfxSetup.c
+	$(CC) $(CFLAGS) $<

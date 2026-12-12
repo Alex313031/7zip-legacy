@@ -1,6 +1,8 @@
 # Builds 7-Zip for Windows with the top level GNUmakefile ("make all
-# installer"), for x86 and x64, and rolls the "ci-build" prerelease to the
-# result: a zip and an installer for each.
+# release"), for x86 and x64, and rolls the "ci-build" prerelease to the
+# result. For each: the installer, a zip of what it installs, the extra
+# package and the LZMA SDK. That is what upstream offers for download, as zip
+# files and not 7z, so that getting 7-Zip does not take a 7-Zip.
 #
 # A cross build on Linux, with the MinGW toolchains from
 # https://github.com/Alex313031/mingw-build, not the distribution's:
@@ -30,7 +32,7 @@ permissions:
 
 # Update MinGW version here
 env:
-  MINGW_BASE_URL: https://github.com/Alex313031/mingw-build/releases/download/20261209
+  MINGW_BASE_URL: https://github.com/Alex313031/mingw-build/releases/download/20261211
 
 jobs:
   build:
@@ -68,7 +70,8 @@ jobs:
       - name: Install Build Dependencies
         run: |
           sudo apt-get update
-          # p7zip-full for 7z, which "make installer" packs the files with.
+          # p7zip-full for 7z, which "make installer" packs the files with;
+          # zip for the other packages.
           sudo apt-get install -y make wget zip unzip p7zip-full
 
       - name: Download MinGW (${{ matrix.toolchain }})
@@ -94,15 +97,15 @@ jobs:
       # i686-w64-mingw32-gcc, and this toolchain's tools are i586-w64-mingw32-.
       # The log goes to a file because it is one full compiler command line
       # per source file; the end of it is shown if the build fails.
-      # "all" is every program; "installer" gathers the files of a release
-      # in out/<arch>/dist and makes the installer from them.
+      # "all" is every program; "release" makes the four packages from
+      # them: the installer, the zip, the extra package and the LZMA SDK.
       # X86_CROSS_COMPILE is only used by the x64 build, for 7-zip32.dll.
       - name: Build ${{ matrix.arch }}
         run: |
           make -j"$(nproc)" ARCH=${{ matrix.arch }} \
             CROSS_COMPILE="$HOME/${{ matrix.toolchain }}/bin/${{ matrix.triple }}-" \
             X86_CROSS_COMPILE="$HOME/i586/bin/i586-w64-mingw32-" \
-            all installer > build.log 2>&1 || { tail -100 build.log; exit 1; }
+            all release > build.log 2>&1 || { tail -100 build.log; exit 1; }
           grep '^Built ' build.log
 
       - name: Upload Build Log
@@ -143,9 +146,8 @@ jobs:
           done
           exit $status
 
-      # The programs without the object files, and not zipped: GitHub zips
-      # every artifact itself, so a zip here would come down as a zip in a
-      # zip. The publish job makes the real ones.
+      # Everything but the object files: the programs, and the packages,
+      # which the publish job takes from here.
       - name: Upload Artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -158,8 +160,11 @@ jobs:
 
   # Rolls the fixed "ci-build" prerelease to this commit, so that the latest
   # build is always at the same address:
+  #   .../releases/download/ci-build/7zip-legacy_x86_installer.exe
   #   .../releases/download/ci-build/7zip-legacy_x86.zip
-  #   .../releases/download/ci-build/7zip-legacy_x64.zip
+  #   .../releases/download/ci-build/7zip-legacy_x86_extra.zip
+  #   .../releases/download/ci-build/7zip-legacy_x86_lzma_sdk.zip
+  # and the same four for x64.
   #
   # A job of its own so that only it can write to the repository, and so that
   # nothing is released unless both builds above passed.
@@ -188,34 +193,31 @@ jobs:
           path: artifacts
           pattern: 7zip-legacy_*
 
-      # Per architecture, a zip and the installer. The zip has every program
-      # at its top level, and with them what the installer installs besides
-      # programs: the help, the license and readme, the translations, and
-      # Uninstall.exe. The names are fixed, see above. A release asset is
+      # Per architecture, the four packages "make release" made, under names
+      # without the version, which are fixed, see above. A release asset is
       # served as it was uploaded, so these are the files people get.
       - name: Package
         run: |
           mkdir -p dist
           for arch in x86 x64; do
             dir=$(ls -d artifacts/7zip-legacy_*_"${arch}"_* 2>/dev/null | head -1)
-            if [ -z "$dir" ] || [ ! -f "$dir/7z.exe" ]; then
+            if [ -z "$dir" ]; then
               echo "ERROR: no build output for $arch"
               exit 1
             fi
-            installer=$(ls "$dir"/7zip-legacy-*-"${arch}".exe 2>/dev/null | head -1)
-            if [ -z "$installer" ] || [ ! -d "$dir/dist" ]; then
-              echo "ERROR: no installer or release files for $arch"
-              exit 1
-            fi
-            cp "$installer" "dist/7zip-legacy_${arch}_installer.exe"
-            # out/<arch>/dist is the release as the installer installs it.
-            # Laid over the programs it adds the rest and duplicates nothing.
-            stage="stage_${arch}"
-            mkdir -p "$stage"
-            cp -R "$dir"/. "$stage"/
-            rm -rf "$stage/dist" "$stage"/7zip-legacy-*.exe
-            cp -R "$dir"/dist/. "$stage"/
-            (cd "$stage" && zip -q -r -9 "$GITHUB_WORKSPACE/dist/7zip-legacy_${arch}.zip" .)
+            # <what make calls it>:<what the release calls it>
+            for pair in \
+                "-${arch}.exe:_${arch}_installer.exe" \
+                "-${arch}.zip:_${arch}.zip" \
+                "-${arch}-extra.zip:_${arch}_extra.zip" \
+                "-${arch}-lzma-sdk.zip:_${arch}_lzma_sdk.zip"; do
+              file=$(ls "$dir"/7zip-legacy-*"${pair%%:*}" 2>/dev/null | head -1)
+              if [ -z "$file" ]; then
+                echo "ERROR: no 7zip-legacy-*${pair%%:*} for $arch"
+                exit 1
+              fi
+              cp "$file" "dist/7zip-legacy${pair##*:}"
+            done
           done
           ls -la dist
           for z in dist/*.zip; do unzip -l "$z"; done
@@ -229,14 +231,18 @@ jobs:
           {
             echo "Automated build of 7-Zip Legacy $VERSION at commit ${{ github.sha }}"
             echo
-            echo "Built with \`make all installer\` and MinGW ${MINGW_BASE_URL##*/} from"
+            echo "Built with \`make all release\` and MinGW ${MINGW_BASE_URL##*/} from"
             echo "https://github.com/Alex313031/mingw-build: the i586 toolchain for x86"
             echo "(Windows NT 4.0 and later), the x64 toolchain for x64 (Windows XP x64"
             echo "and later)."
             echo
-            echo "For each architecture there is an installer and a zip. The zip has"
-            echo "every program this fork builds, with the help, the translations and"
-            echo "the other files of a release beside them."
+            echo "For each architecture:"
+            echo
+            echo "- \`_installer.exe\`: the installer."
+            echo "- \`.zip\`: the files the installer installs."
+            echo "- \`_extra.zip\`: \`7za.exe\`, \`7za.dll\`, \`7zxa.dll\` and the Far Manager plugin."
+            echo "- \`_lzma_sdk.zip\`: the LZMA SDK, source and programs (\`7zr.exe\`,"
+            echo "  \`lzma.exe\`, \`7zdec.exe\`, the SFX modules for installers)."
             echo
             echo "----"
             git log -1 --format='%B'

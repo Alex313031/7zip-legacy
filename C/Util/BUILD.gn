@@ -12,5 +12,6 @@ group("7zip_util") {
     "LzmaLib:lzma_lib",  # LZMA.dll library
     "SfxSetup:sfx_setup",  # SFX self extractor stub, used by many programs to
                            # make installers.
+    "SfxSetup:sfx_setup_con",  # The same for the console
   ]
 }

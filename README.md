@@ -33,15 +33,23 @@ the build is run:
 
 | File | What it is |
 |------|------------|
-| `7zip-legacy_x86_installer.exe` | The installer, 32-bit |
-| `7zip-legacy_x64_installer.exe` | The installer, 64-bit |
-| `7zip-legacy_x86.zip` | Every program of the build, with the help and the translations, 32-bit |
-| `7zip-legacy_x64.zip` | The same, 64-bit |
+| `7zip-legacy_x86_installer.exe` | The installer |
+| `7zip-legacy_x86.zip` | The files the installer installs, to unpack by hand |
+| `7zip-legacy_x86_extra.zip` | 7-Zip Extra: the standalone `7za.exe`, the libraries `7za.dll` and `7zxa.dll`, and the plugin for Far Manager |
+| `7zip-legacy_x86_lzma_sdk.zip` | The LZMA SDK: its source code, `7zr.exe`, `lzma.exe`, `7zdec.exe` and the SFX modules for installers |
+
+Those are the 32-bit ones. The 64-bit ones have `x64` in the name where these
+have `x86`.
 
 The installer installs what a 7-Zip release does: `7z.exe`, `7z.dll`,
 `7zFM.exe`, `7zG.exe`, the shell extension `7-zip.dll`, the two SFX modules,
-the help and the translations. The zip also has the programs that are not
-part of a release, such as the standalone `7za.exe`, `7zz.exe` and `7zr.exe`.
+the help and the translations.
+
+It is what [7-zip.org](https://7-zip.org/download.html) has for download,
+packaged differently. Nothing is a 7z archive, which takes a 7-Zip to unpack.
+Each architecture has packages of its own, where upstream's Extra and SDK
+have every architecture in one. There is no `.msi`, and `7zr.exe` is in the
+SDK and not a download by itself.
 
 ## What is different from upstream
 
@@ -52,14 +60,16 @@ part of a release, such as the standalone `7za.exe`, `7zz.exe` and `7zr.exe`.
   uninstaller needed more.
 - **A whole release builds with MinGW.** Upstream's GNU makefiles cover the
   console programs and `7z.dll`. This fork adds the ones for the File Manager,
-  the GUI, the shell extension, the SFX modules, the installer and the
-  uninstaller, and a `GNUmakefile` at the top that builds all of it, also as a
-  cross build from Linux.
+  the GUI, the shell extension, the SFX modules, the installer, the
+  uninstaller, the smaller DLLs and the Far Manager plugin: everything
+  upstream's nmake makefiles build. A `GNUmakefile` at the top builds and
+  packages all of it, also as a cross build from Linux.
 - **A GN and Ninja build**, through
   [gn-legacy](https://github.com/Alex313031/gn-legacy), for every program
   upstream's nmake makefiles build.
-- **An installer from either build**: `7zipInstall.exe` with the files of a
-  release packed behind it, which is how upstream's is made.
+- **Every download from either build**: the installer, which is
+  `7zipInstall.exe` with the files of a release packed behind it as
+  upstream's is, and the three zip files.
 - **A build on GitHub Actions** for x86 and x64, which also checks that the
   x86 programs still import nothing that NT 4.0 lacks.
 
@@ -74,6 +84,7 @@ With the MinGW tools on `PATH`, from the top of the tree:
     make ARCH=x64        # for x64
     make dist            # the files of a release, in out/<arch>/dist/
     make installer       # out/<arch>/7zip-legacy-<version>-<arch>.exe
+    make release         # the installer, and the three zip files beside it
     make help            # the programs and the options
 
 For Windows NT 4.0 the x86 toolchain has to be one whose runtime starts
@@ -88,7 +99,8 @@ added to `public_deps` in its `src/BUILD.gn`:
     ./ninja -C out/7zip all
 
 Making the installer needs a 7-Zip on the machine doing the build (`7zz`,
-`7z`, `7za` or `7zr`). The GN build also needs Python, 3.7 or later.
+`7z`, `7za` or `7zr`). With `make` the zip files need `zip` or a 7-Zip that
+writes them; the GN build makes all four packages as part of `all`. The GN build also needs Python, 3.7 or later.
 
 Upstream's nmake makefiles for MSVC are still there.
 

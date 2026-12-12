@@ -1,0 +1,40 @@
+PROG = LZMA
+DEF_FILE = LzmaLib.def
+
+# LZMA.dll, built with MinGW: LZMA compression as a DLL with two functions,
+# LzmaCompress() and LzmaUncompress(). See C/LzmaLib.h.
+#
+# Not from upstream, which has rules for most of these files in the shared
+# makefile and no makefile.gcc to use them. The lists follow "makefile" in this
+# directory, and the BUILD.gn beside it, and want changing when those do.
+
+# The exports in the .def file are undecorated; on x86 the linker has to
+# match them to the stdcall names.
+ifndef IS_X64
+LD_arch = -Wl,--enable-stdcall-fixup
+endif
+
+LIB_OBJS = \
+  $O/LzmaLibExports.o \
+
+C_OBJS = \
+  $O/Alloc.o \
+  $O/CpuArch.o \
+  $O/LzFind.o \
+  $O/LzFindMt.o \
+  $O/LzFindOpt.o \
+  $O/LzmaDec.o \
+  $O/LzmaEnc.o \
+  $O/LzmaLib.o \
+  $O/Threads.o \
+
+OBJS = \
+  $(LIB_OBJS) \
+  $(C_OBJS) \
+  $O/resource.o \
+
+include ../../7zip_gcc_c.mak
+
+# The shared makefile has no rule for the DLL's own file.
+$O/LzmaLibExports.o: LzmaLibExports.c
+	$(CC) $(CFLAGS) $<

@@ -231,7 +231,7 @@ Variables you can pass to make:
 `Alone2`, `Alone7z`, `Format7zF`, `LzmaCon`, `SFXCon`, `UI/Console`,
 `UI/Client7z`, `C/Util/7z` and `C/Util/Lzma`. Everything with a window it
 builds with nmake or the `.dsp` projects only, although `7zip_gcc.mak` has
-compile rules for most of those sources. This fork adds the missing seven:
+compile rules for most of those sources. This fork adds the other fifteen:
 
 | Directory | Builds |
 |-----------|--------|
@@ -240,6 +240,14 @@ compile rules for most of those sources. This fork adds the missing seven:
 | `UI/Explorer` | `7-zip.dll`, the shell extension |
 | `Bundles/SFXWin` | `7z.sfx` |
 | `Bundles/SFXSetup` | `7zS.sfx` |
+| `Bundles/Format7z` | `7za.dll` |
+| `Bundles/Format7zExtract` | `7zxa.dll` |
+| `UI/Far` | `7-ZipFar.dll`, the plugin for Far Manager |
+| `C/Util/SfxSetup` | `7zS2.sfx`, and `7zS2con.sfx` with `SFX_CON=1` |
+| `Bundles/Format7zR` | `7zra.dll` |
+| `Bundles/Format7zExtractR` | `7zxr.dll` |
+| `Bundles/Fm` | `7zFM.exe` with every format in it; `7zFM_standalone.exe` in `out/` |
+| `C/Util/LzmaLib` | `LZMA.dll` |
 | `C/Util/7zipInstall` | `7zipInstall.exe` |
 | `C/Util/7zipUninstall` | `7zipUninstall.exe` |
 
@@ -248,9 +256,13 @@ Each is a list of objects, taken from the nmake `makefile` beside it and the
 They want changing when upstream's lists do. They are for MinGW: these
 programs are Windows only.
 
-Still nmake or GN only: `Bundles/Fm`, `Format7z`, `Format7zR`,
-`Format7zExtract`, `Format7zExtractR`, `UI/Far`, `C/Util/SfxSetup` and
-`C/Util/LzmaLib`. None of them is part of a release.
+That is every directory upstream's nmake makefiles build. The last four are
+in nothing upstream offers for download. `CPP/7zip/Archive/7z` has an old
+makefile for a 7z-only `7z.dll` that upstream's own top level makefiles pass
+over, and so does everything here.
+
+The source has no unit tests. What comes nearest is the benchmark, `7z b`,
+which also checks what the codecs put out.
 
 ## Building
 
@@ -281,6 +293,10 @@ Visual Studio. Add `USE_NO_ASM=1` to do without.
     make ARCH=x64        # for x64
     make dist            # the files of a release, in out/<arch>/dist/
     make installer       # the installer, out/<arch>/7zip-legacy-<version>-<arch>.exe
+    make zip             # the same files zipped, out/<arch>/7zip-legacy-<version>-<arch>.zip
+    make extra           # 7-Zip Extra, out/<arch>/7zip-legacy-<version>-<arch>-extra.zip
+    make sdk             # the LZMA SDK, out/<arch>/7zip-legacy-<version>-<arch>-lzma-sdk.zip
+    make release         # those four
     make clean           # remove out/
     make help            # the programs and the options
 
@@ -291,7 +307,7 @@ Nothing is written into the source directories. It expects the MinGW tools on
 name is taken under its plain one (`gcc`, `windres`), so both kinds of MinGW
 distribution work. `CROSS_COMPILE=` overrides the prefix, and `make help` shows
 which tools were picked. It covers every
-program that has a `makefile.gcc`: upstream's ten, and the seven this fork
+program that has a `makefile.gcc`: upstream's ten, and the fifteen this fork
 added.
 
 `make dist` gathers what a release installs, the set `DOC/dist/descript.ion`
@@ -310,6 +326,31 @@ looks for a 7z archive after its own last byte. Two things to know:
   too. With `CROSS_COMPILE` given, give `X86_CROSS_COMPILE` as well, or
   `NO_SHELL32=1` to leave the DLL out.
 
+The other three packages are zip files, made with `zip`, or with a 7-Zip
+that writes zip files when there is no `zip` (`ZIP=<path>` to choose). Each
+is for one architecture:
+
+- `make zip`: `out/<arch>/dist`, zipped. The installer without the installer.
+- `make extra`: upstream's 7-Zip Extra. `7za.exe`, `7za.dll`, `7zxa.dll`, the
+  Far Manager plugin in `Far/` (named `7-ZipFar64.dll` for x64, as upstream
+  does), and the help, license and history. `DOC/extra` has what is only in
+  this package: its `readme.txt`, and the text files that go beside the
+  plugin, which are in upstream's package and not in its source.
+- `make sdk`: upstream's LZMA SDK. The source is the files
+  `DOC/lzma-sdk/files.txt` names, taken from this tree, so with this fork's
+  changes; the list is upstream's, plus this fork's `makefile.gcc` files for
+  those programs. `DOC/lzma-sdk/pkg` is laid over it: what upstream's SDK has
+  and its 7-Zip source does not (`CS/`, `Java/`, `LzmaSpec`, four documents,
+  the installer example), kept as it came, and this fork's `readme.txt`.
+  `bin/` gets `7zr.exe`, `lzma.exe`, `7zdec.exe`, `7zS2.sfx`, `7zS2con.sfx`
+  and `7zSD.sfx`, which is `7zS.sfx` under the name upstream gives the build
+  that uses `msvcrt.dll`.
+
+When upstream's version changes, the version in `DOC/extra/readme.txt` and
+`DOC/lzma-sdk/pkg/readme.txt` wants changing, and the files under
+`DOC/extra/Far` and `DOC/lzma-sdk/pkg` and the list in `files.txt` want
+comparing with upstream's new packages.
+
 Upstream includes some SDK headers in mixed case (`<CommCtrl.h>`,
 `<ShlObj.h>`). MinGW has them in lower case only, which matters when
 cross-compiling on Linux, so this fork spells those includes in lower case.
@@ -321,7 +362,7 @@ build means a new one has come in.
 
 The `BUILD.gn` files (not upstream's; added by this fork) build everything
 upstream's nmake makefiles do: all 19 programs and DLLs under `CPP/7zip` and
-the six under `C/Util`. They are written for
+the seven under `C/Util`. They are written for
 [gn-legacy](https://github.com/Alex313031/gn-legacy), which supplies the
 toolchain and the `//build` configuration they import, so this repository has
 to be inside a gn-legacy checkout:
@@ -337,9 +378,14 @@ then:
 
 The binaries land in the output directory itself.
 
-The installer is part of `7zip_all`, so `all` makes it too. By itself:
+The four packages are part of `7zip_all`, so `all` makes them too, under the
+names the make build gives them. By themselves:
 
     ./ninja -C out/7zip 7zip_installer    # 7zip-legacy-<version>-<cpu>.exe
+    ./ninja -C out/7zip 7zip_zip          # 7zip-legacy-<version>-<cpu>.zip
+    ./ninja -C out/7zip 7zip_extra        # 7zip-legacy-<version>-<cpu>-extra.zip
+    ./ninja -C out/7zip 7zip_sdk          # 7zip-legacy-<version>-<cpu>-lzma-sdk.zip
+    ./ninja -C out/7zip 7zip_release      # those four
 
 `7zipInstall.exe` in the output directory is not it: that is the installer
 without its files, and says "Can't find 7z archive" when run.
@@ -347,8 +393,13 @@ without its files, and says "Can't find 7z archive" when run.
 It is `7zipInstall.exe` with the files of a release packed behind it, made by
 `tools/make_installer.py`, and like `make installer` it needs a 7-Zip on the
 machine doing the build. A GN build has one target architecture, so an x64
-installer gets `7-zip32.dll` only when `sevenzip_shell32_dll` in `args.gn`
-names an x86 build of `7-zip.dll`.
+installer and zip get `7-zip32.dll` only when `sevenzip_shell32_dll` in
+`args.gn` names an x86 build of `7-zip.dll`.
+
+The three zip files are made by `tools/make_package.py`, which needs nothing
+but Python, from the same files as `make zip`, `make extra` and `make sdk`
+(see above for what is in each). Each is made again when a file in it
+changes, by way of a depfile.
 
 How the files are laid out:
 
