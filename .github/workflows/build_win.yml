@@ -186,7 +186,8 @@ jobs:
   #   .../releases/download/ci-build/7zip-legacy_x86.zip
   #   .../releases/download/ci-build/7zip-legacy_x86_extra.zip
   #   .../releases/download/ci-build/7zip-legacy_x86_lzma_sdk.zip
-  # and the same four for x64.
+  #   .../releases/download/ci-build/7zip-legacy_x86_portable.exe
+  # and the same five for x64.
   #
   # A job of its own so that only it can write to the repository, and so that
   # nothing is released unless both builds above passed.
@@ -240,6 +241,15 @@ jobs:
               fi
               cp "$file" "dist/7zip-legacy${pair##*:}"
             done
+            # The File Manager with every format linked in: one file that
+            # needs nothing beside it, for a USB drive. Upstream's makefiles
+            # build it and upstream does not offer it. Not a package of
+            # "make release", just the program under another name.
+            if [ ! -f "$dir/7zFM_standalone.exe" ]; then
+              echo "ERROR: no 7zFM_standalone.exe for $arch"
+              exit 1
+            fi
+            cp "$dir/7zFM_standalone.exe" "dist/7zip-legacy_${arch}_portable.exe"
           done
           ls -la dist
           for z in dist/*.zip; do unzip -l "$z"; done
@@ -265,6 +275,8 @@ jobs:
             echo "- \`_extra.zip\`: \`7za.exe\`, \`7za.dll\`, \`7zxa.dll\` and the Far Manager plugin."
             echo "- \`_lzma_sdk.zip\`: the LZMA SDK, source and programs (\`7zr.exe\`,"
             echo "  \`lzma.exe\`, \`7zdec.exe\`, the SFX modules for installers)."
+            echo "- \`_portable.exe\`: 7-Zip File Manager with every format built in. One"
+            echo "  file that needs no installation and no \`7z.dll\`, for a USB drive."
             echo
             echo "----"
             git log -1 --format='%B'

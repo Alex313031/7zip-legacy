@@ -37,6 +37,7 @@ the build is run:
 | `7zip-legacy_x86.zip` | The files the installer installs, to unpack by hand |
 | `7zip-legacy_x86_extra.zip` | 7-Zip Extra: the standalone `7za.exe`, the libraries `7za.dll` and `7zxa.dll`, and the plugin for Far Manager |
 | `7zip-legacy_x86_lzma_sdk.zip` | The LZMA SDK: its source code, `7zr.exe`, `lzma.exe`, `7zdec.exe` and the SFX modules for installers |
+| `7zip-legacy_x86_portable.exe` | 7-Zip File Manager as one file, with every format built in. Needs no installation and nothing beside it, so it can be run from a USB drive |
 
 Those are the 32-bit ones. The 64-bit ones have `x64` in the name where these
 have `x86`.
@@ -45,8 +46,11 @@ The installer installs what a 7-Zip release does: `7z.exe`, `7z.dll`,
 `7zFM.exe`, `7zG.exe`, the shell extension `7-zip.dll`, the two SFX modules,
 the help and the translations.
 
-It is what [7-zip.org](https://7-zip.org/download.html) has for download,
-packaged differently. Nothing is a 7z archive, which takes a 7-Zip to unpack.
+The first four are what [7-zip.org](https://7-zip.org/download.html) has for
+download, packaged differently. The portable one is a program upstream's
+makefiles build and upstream does not publish. It is in English only, and
+its Help command does nothing, unless the `Lang` folder and `7-zip.chm` from
+the zip are put beside it. Nothing is a 7z archive, which takes a 7-Zip to unpack.
 Each architecture has packages of its own, where upstream's Extra and SDK
 have every architecture in one. There is no `.msi`, and `7zr.exe` is in the
 SDK and not a download by itself.
