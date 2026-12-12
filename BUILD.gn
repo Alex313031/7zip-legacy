@@ -6,8 +6,6 @@ group("7zip_all") {
     ":7zip_release",  # The installer and the three zip files
     "C:7zip_c",  # C sources for algorithms and minimal extractor
     "CPP:7zip_cpp",  # 7zip common files and GUI
-
-    # "Asm:7zip_asm", # 7zip ASM implementations of algorithms
   ]
 }
 

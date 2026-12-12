@@ -102,6 +102,11 @@ Making the installer needs a 7-Zip on the machine doing the build (`7zz`,
 `7z`, `7za` or `7zr`). With `make` the zip files need `zip` or a 7-Zip that
 writes them; the GN build makes all four packages as part of `all`. The GN build also needs Python, 3.7 or later.
 
+Both builds use the C versions of the CRC, AES, SHA and LZMA code unless
+told to use the assembly ones (`make ASM=1`, or `sevenzip_use_asm = true` for
+GN), which needs UASM or Asmc on the machine doing the build. The builds on
+the releases page are made with the assembly code.
+
 Upstream's nmake makefiles for MSVC are still there.
 
 [DOC/REPO_GUIDE.md](DOC/REPO_GUIDE.md) has the rest: what each directory

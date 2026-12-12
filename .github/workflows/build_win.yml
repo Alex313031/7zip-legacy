@@ -33,6 +33,11 @@ permissions:
 # Update MinGW version here
 env:
   MINGW_BASE_URL: https://github.com/Alex313031/mingw-build/releases/download/20261211
+  # The assembler for the files in Asm/x86, which are in MASM syntax: the
+  # Linux build of UASM from its own releases. The checksum is of the zip, so
+  # that a release that is replaced under the same name stops the build.
+  UASM_URL: https://github.com/Terraspace/UASM/releases/download/v2.60/uasm260_linux64.zip
+  UASM_SHA256: 46263cfc86bc8a5fe2b25bf409eb866035ffa20f6ea0396405925a64b3ff7ea2
 
 jobs:
   build:
@@ -83,6 +88,18 @@ jobs:
           # run on this runner or the archive is laid out differently.
           "$HOME/${{ matrix.toolchain }}/bin/${{ matrix.triple }}-gcc" --version
 
+      # The zip has the program as "uasm" at its top, without the bit that
+      # makes it one.
+      - name: Download UASM
+        run: |
+          wget -nv -O uasm.zip "$UASM_URL"
+          echo "$UASM_SHA256  uasm.zip" | sha256sum -c -
+          mkdir -p "$HOME/uasm"
+          unzip -q -o -j uasm.zip uasm -d "$HOME/uasm"
+          rm -f uasm.zip
+          chmod +x "$HOME/uasm/uasm"
+          "$HOME/uasm/uasm" -? | head -1
+
       # An x64 release has 7-zip32.dll in it, the x86 build of the shell
       # extension, so the x64 job needs the x86 compiler as well.
       - name: Download MinGW (i586, for 7-zip32.dll)
@@ -100,13 +117,18 @@ jobs:
       # "all" is every program; "release" makes the four packages from
       # them: the installer, the zip, the extra package and the LZMA SDK.
       # X86_CROSS_COMPILE is only used by the x64 build, for 7-zip32.dll.
+      # ASM=1 builds the assembly versions of the CRC, AES, SHA, sort and (for
+      # x64) LZMA code, with the assembler MY_ASM names. The last line is
+      # there so that a build that quietly went back to the C versions fails.
       - name: Build ${{ matrix.arch }}
         run: |
           make -j"$(nproc)" ARCH=${{ matrix.arch }} \
             CROSS_COMPILE="$HOME/${{ matrix.toolchain }}/bin/${{ matrix.triple }}-" \
             X86_CROSS_COMPILE="$HOME/i586/bin/i586-w64-mingw32-" \
+            ASM=1 MY_ASM="$HOME/uasm/uasm" \
             all release > build.log 2>&1 || { tail -100 build.log; exit 1; }
           grep '^Built ' build.log
+          grep -q 'uasm.*7zCrcOpt\.asm' build.log
 
       - name: Upload Build Log
         if: failure()
@@ -234,7 +256,7 @@ jobs:
             echo "Built with \`make all release\` and MinGW ${MINGW_BASE_URL##*/} from"
             echo "https://github.com/Alex313031/mingw-build: the i586 toolchain for x86"
             echo "(Windows NT 4.0 and later), the x64 toolchain for x64 (Windows XP x64"
-            echo "and later)."
+            echo "and later). With the assembly code (\`ASM=1\`), assembled with UASM."
             echo
             echo "For each architecture:"
             echo

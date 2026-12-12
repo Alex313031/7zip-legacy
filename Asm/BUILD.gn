@@ -1,10 +1,39 @@
 # Copyright (c) 2026 Alex313031
 
-# Assembly implementations of some of the functions in the C/ dir.
-group("7zip_asm") {
-  public_deps = [
-    "arm:7z_asm_arm", # Windows on ARM
-    "arm64:7z_asm_arm64", # GNU ARM64
-    "x86:7z_asm_x86", # x86 and x64 assembly
-  ]
+import("../7zip.gni")
+
+# The assembly versions of some of the functions in C/: CRC, AES, SHA-1,
+# SHA-256, the sort of the BWT, and for x64 the match finder and the LZMA
+# decoder. Only with sevenzip_use_asm = true in args.gn, see 7zip.gni; every
+# one has a C version, which is what is built without it.
+#
+# x86/ is MASM syntax and serves x86 and x64. One object for each file, in
+# this target's output directory. The programs do not depend on this target
+# for a library: sevenzip_binary() links the objects themselves, in place of
+# the C files of the same names.
+#
+# arm/ and arm64/ are not built: this build targets x86 and x64.
+if (sevenzip_asm_enabled) {
+  action_foreach("7zip_asm") {
+    script = "../tools/run_asm.py"
+
+    sources = []
+    foreach(_file, sevenzip_asm_files) {
+      sources += [ "x86/$_file.asm" ]
+    }
+
+    # What every one of them includes.
+    inputs = [ "x86/7zAsm.asm" ]
+    outputs = [ "$sevenzip_asm_out_dir/{{source_name_part}}.o" ]
+    args = [
+      "--asm",
+      sevenzip_asm,
+      "--cpu",
+      current_cpu,
+      "--output",
+      rebase_path(sevenzip_asm_out_dir, root_build_dir) +
+          "/{{source_name_part}}.o",
+      "{{source}}",
+    ]
+  }
 }

@@ -446,8 +446,50 @@ Things to know:
   after the whole file name (`7z.exe.pdb`, `7z.dll.pdb`, `7z.sfx.pdb`). A
   gn-legacy from before that change names them `7z.pdb` and stops with
   "Duplicate output file"; update it, or set `use_pdbs = false`.
-- No assembly: gn-legacy has no assembler tool, so the C versions of the CRC,
-  AES, SHA and LZMA code are used. `Asm/BUILD.gn` is a placeholder.
+- Assembly is off unless `sevenzip_use_asm = true` is in `args.gn`; see
+  "The assembly code" below. Without it the C versions of the CRC, AES, SHA,
+  sort and LZMA code are used.
+
+### The assembly code
+
+`Asm/x86` has faster versions of a few files in `C/`, for x86 and x64 both:
+CRC32 and CRC64, AES, SHA-1, SHA-256, the sort of the BWT (bzip2), and for
+x64 only the match finder and the inner loop of the LZMA decoder. Both builds
+leave them out unless asked, and then need an assembler that reads MASM
+syntax on the machine doing the build:
+[UASM](https://github.com/Terraspace/UASM) or
+[Asmc](https://github.com/nidud/asmc). The compiler's own assembler does not
+read these files.
+
+    make ASM=1                     # asmc or uasm from PATH
+    make ASM=1 MY_ASM=/path/uasm   # or this one
+
+    # in args.gn
+    sevenzip_use_asm = true
+    sevenzip_asm = "uasm"          # a name on PATH, or a path; this is the default
+
+In the GN build `Asm:7zip_asm` assembles each file once, with
+`tools/run_asm.py`, and `sevenzip_binary()` links the object in place of the
+C file of the same name wherever a program's `c` list has it. So the lists
+in the `BUILD.gn` files are the same with and without assembly.
+
+What this fork had to change for it:
+
+- `C/7zip_gcc_c.mak`, which the programs written in C are built with, gave
+  the assembler the flags for Linux in a MinGW build too. The x86 programs
+  then did not link, and the x64 ones linked with code that takes its
+  arguments in the wrong registers. It now has the flags
+  `CPP/7zip/7zip_gcc.mak` has.
+- `Asm/x86/Sort.asm` included `7zAsm.asm` by a path that is only right from a
+  program's directory. It now includes it as the other files do.
+
+The assembly code runs on any x86 processor: the CRC and sort code use
+nothing a Pentium lacks, and the AES and SHA code, which is for processors
+with those instructions, is only called after the C code has asked the
+processor for them. A build with assembly has been run under Wine, both
+architectures and both builds, not yet on Windows NT 4.0 or on an old
+processor. The builds on GitHub Actions are made with it: the workflow
+downloads UASM, a fixed version checked against a checksum.
 
 ### With MinGW, one directory by hand
 

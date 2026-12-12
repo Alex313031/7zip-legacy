@@ -27,6 +27,48 @@ sevenzip_config = get_label_info(":7zip_config", "label_no_toolchain")
 # For a program that link time optimization cannot build, see no_lto below.
 sevenzip_no_lto_config = get_label_info(":7zip_no_lto", "label_no_toolchain")
 
+declare_args() {
+  # Use the assembly versions of the CRC, AES, SHA-1, SHA-256 and sort code,
+  # and for x64 of the match finder and the LZMA decoder, in place of the C
+  # ones. They are in MASM syntax, so this needs an assembler that reads it
+  # on the machine doing the build: UASM or Asmc. For x86 and x64 only.
+  sevenzip_use_asm = false
+
+  # That assembler: a name to look for on PATH, or a path.
+  sevenzip_asm = "uasm"
+}
+
+sevenzip_asm_enabled =
+    sevenzip_use_asm && (current_cpu == "x86" || current_cpu == "x64")
+
+# The files in Asm/x86 that take the place of the file of the same name in
+# C/. What upstream's makefiles replace: the lists in CPP/7zip/7zip_gcc.mak
+# under USE_X86_ASM and USE_X64_ASM.
+sevenzip_asm_c_files = [
+  "7zCrcOpt",
+  "AesOpt",
+  "Sha1Opt",
+  "Sha256Opt",
+  "Sort",
+  "XzCrc64Opt",
+]
+if (current_cpu == "x64") {
+  sevenzip_asm_c_files += [ "LzFindOpt" ]
+}
+
+# All that is assembled. For x64 also LzmaDecOpt, which replaces no file: it
+# is the inner loop of C/LzmaDec.c, which is compiled without its own when
+# Z7_LZMA_DEC_OPT is defined.
+sevenzip_asm_files = sevenzip_asm_c_files
+sevenzip_asm_lzma_dec = sevenzip_asm_enabled && current_cpu == "x64"
+if (sevenzip_asm_lzma_dec) {
+  sevenzip_asm_files += [ "LzmaDecOpt" ]
+}
+
+# The target that assembles them, and where it puts the objects.
+sevenzip_asm_target = sevenzip_root + "Asm:7zip_asm"
+sevenzip_asm_out_dir = get_label_info(sevenzip_asm_target, "target_out_dir")
+
 # The directories shared code comes from. A program names the files it wants
 # from each one in a list called after the first column, without the path and
 # the extension:
@@ -188,6 +230,9 @@ sevenzip_source_groups = [
 #   libs               import libraries on top of the ones every program gets
 #   no_lto             true to keep this program out of GCC's link time
 #                      optimization
+#
+# With sevenzip_use_asm, a file in the "c" list that has an assembly version
+# in Asm/x86 is not compiled, and the object Asm:7zip_asm made is linked.
 #   deps, data_deps, public_deps, testonly, visibility
 #
 # This makes two targets. "<name>_objs" compiles everything but the .rc files
@@ -215,14 +260,34 @@ template("sevenzip_binary") {
     _resources = filter_include(invoker.sources, [ "*.rc" ])
     _sources = filter_exclude(invoker.sources, [ "*.rc" ])
   }
+
+  # With sevenzip_use_asm, the objects from Asm/ that this program links in
+  # place of C files it names.
+  _asm_objs = []
+  _asm_defines = []
   foreach(_group, sevenzip_source_groups) {
     _list = _group[0]
     if (defined(invoker[_list])) {
       foreach(_file, invoker[_list]) {
-        _sources +=
-            [ sevenzip_root + _group[1] + "/" + _file + "." + _group[2] ]
+        if (_list == "c" && sevenzip_asm_enabled &&
+            filter_include([ _file ], sevenzip_asm_c_files) != []) {
+          _asm_objs += [ "$sevenzip_asm_out_dir/$_file.o" ]
+        } else {
+          _sources +=
+              [ sevenzip_root + _group[1] + "/" + _file + "." + _group[2] ]
+        }
+        if (_list == "c" && _file == "LzmaDec" && sevenzip_asm_lzma_dec) {
+          _asm_objs += [ "$sevenzip_asm_out_dir/LzmaDecOpt.o" ]
+
+          # Only C/LzmaDec.c looks at it.
+          _asm_defines += [ "Z7_LZMA_DEC_OPT" ]
+        }
       }
     }
+  }
+  if (sevenzip_asm_enabled) {
+    # Only UI/Console/Main.cpp looks at it, to say so in "7z i".
+    _asm_defines += [ "Z7_7ZIP_ASM" ]
   }
 
   config(_private_config) {
@@ -230,7 +295,7 @@ template("sevenzip_binary") {
       ":$_link_target",
       ":$_objs_target",
     ]
-    defines = []
+    defines = _asm_defines
     if (defined(invoker.defines)) {
       defines += invoker.defines
     }
@@ -268,8 +333,13 @@ template("sevenzip_binary") {
                              "testonly",
                              "visibility",
                            ])
-    sources = _resources
+
+    # An object file among the sources is linked as it is.
+    sources = _resources + _asm_objs
     deps = [ ":$_objs_target" ]
+    if (_asm_objs != []) {
+      deps += [ sevenzip_asm_target ]
+    }
     if (defined(invoker.deps)) {
       deps += invoker.deps
     }

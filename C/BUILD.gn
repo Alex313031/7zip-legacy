@@ -91,4 +91,18 @@ static_library("7zip_common") {
     "XzIn.c",
     "ZstdDec.c",
   ]
+
+  # With sevenzip_use_asm, the objects from Asm/ in place of the C files of
+  # the same names, as sevenzip_binary() does for a program.
+  if (sevenzip_asm_enabled) {
+    deps = [ sevenzip_asm_target ]
+    foreach(_file, sevenzip_asm_c_files) {
+      sources -= [ "$_file.c" ]
+      sources += [ "$sevenzip_asm_out_dir/$_file.o" ]
+    }
+    if (sevenzip_asm_lzma_dec) {
+      sources += [ "$sevenzip_asm_out_dir/LzmaDecOpt.o" ]
+      defines = [ "Z7_LZMA_DEC_OPT" ]
+    }
+  }
 }

@@ -37,9 +37,11 @@ OUT ?= out
 # 1 to build with debug information and without -DNDEBUG.
 DEBUG ?=
 
-# 1 to use the assembly versions of the CRC, AES, SHA and LZMA code. Needs a
-# MASM-syntax assembler: asmc by default, or set MY_ASM=<path to uasm>.
-# Without it the C versions are used, which are slower and need nothing.
+# 1 to use the assembly versions of the CRC, AES, SHA, sort and (for x64)
+# LZMA code. Needs a MASM-syntax assembler: Asmc or UASM, whichever is on
+# PATH, or MY_ASM=<path>. For JWasm, MY_ASM=jwasm USE_JWASM=1, which leaves
+# AES in C. Without ASM the C versions are used, which are slower and need
+# nothing.
 ASM ?=
 
 # Extra compiler flags, for C and C++ both. For example:
@@ -119,6 +121,15 @@ SUB_VARS = \
 
 ifneq ($(DEBUG),)
   SUB_VARS += DEBUG_BUILD=1
+endif
+
+# Upstream's makefiles want "asmc" and nothing else unless told.
+ifneq ($(ASM),)
+  MY_ASM ?= $(firstword $(foreach t,asmc uasm,$(shell command -v $(t) 2>/dev/null)))
+  ifeq ($(MY_ASM),)
+    $(error ASM=1 needs a MASM-syntax assembler: asmc or uasm on PATH, or MY_ASM=<path>)
+  endif
+  SUB_VARS += MY_ASM="$(MY_ASM)"
 endif
 
 # The C++ programs have ready-made entry points: cmpl_gcc_x86.mak includes
@@ -273,7 +284,8 @@ ifeq ($(NO_SHELL32),)
 	@# Not through MAKEFLAGS, which would hand the x64 compiler to the x86 build.
 	env -u MAKEFLAGS -u MAKEOVERRIDES $(MAKE) ARCH=x86 OUT=$(OUT) \
 	  $(if $(X86_CROSS_COMPILE),CROSS_COMPILE=$(X86_CROSS_COMPILE)) \
-	  DEBUG=$(DEBUG) ASM=$(ASM) EXTRA_FLAGS="$(EXTRA_FLAGS)" 7-zip.dll
+	  DEBUG=$(DEBUG) ASM=$(ASM) $(if $(MY_ASM),MY_ASM="$(MY_ASM)") \
+	  EXTRA_FLAGS="$(EXTRA_FLAGS)" 7-zip.dll
 	cp -f $(abspath $(OUT))/x86/7-zip.dll $(DIST)/7-zip32.dll
 endif
 endif
@@ -426,6 +438,7 @@ help:
 	@echo "  OUT=               output directory, now: $(OUT)"
 	@echo "  DEBUG=1            debug build"
 	@echo "  ASM=1              use the assembly code (needs asmc or uasm)"
+	@echo "  MY_ASM=            the assembler for ASM=1, now: $(MY_ASM)"
 	@echo "  EXTRA_FLAGS=       extra compiler flags"
 	@echo "  SEVENZIP=          archiver for 'installer', now: $(SEVENZIP)"
 	@echo "  ZIP=               zip for 'zip', 'extra' and 'sdk', now: $(ZIP)"

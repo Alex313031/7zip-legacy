@@ -126,6 +126,21 @@ DEL_OBJ_EXE = -$(RM) $(PROGPATH) $(PROGPATH_STATIC) $(OBJS)
 endif
 
 
+# 7-Zip Legacy: upstream has only the ELF flags below, for a MinGW build too,
+# and the assembly code then comes out as ELF objects with the calling
+# convention of Linux. That does not link for x86 and links into a program
+# that does not work for x64. These are the flags CPP/7zip/7zip_gcc.mak has.
+ifdef IS_MINGW
+
+ifdef IS_X64
+AFLAGS_ABI = -win64
+else
+AFLAGS_ABI = -coff -DABI_CDECL
+endif
+AFLAGS = -nologo $(AFLAGS_ABI) -Fo$(O)/$(basename $(<F)).o
+
+else  # IS_MINGW
+
 ifdef IS_X64
 AFLAGS_ABI = -elf64 -DABI_LINUX
 else
@@ -135,6 +150,8 @@ AFLAGS_ABI = -elf -DABI_LINUX -DABI_CDECL
 # -DABI_CDECL
 endif
 AFLAGS = $(AFLAGS_ABI) -Fo$(O)/
+
+endif  # IS_MINGW
 
 C_WARN_FLAGS =
 
